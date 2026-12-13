@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ThaliOS
 
-## Getting Started
+Every order. Every bill. Simplified.
 
-First, run the development server:
+ThaliOS is the Phase 1 foundation for a single-outlet restaurant POS. It includes staff access and a protected workspace. Business modules are marked as placeholders.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
+## Setup
+
+Use Node.js 24 and pnpm 12.21.0.
+
+```powershell
+pnpm install --frozen-lockfile
+Copy-Item .env.example .env.local
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Set the values in `.env.local` using the Supabase **Connect** panel. Next.js also loads an existing Git-ignored `.env` if the database URL was set there. Restart the app after an environment change.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase HTTPS project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key, beginning with `sb_publishable_` |
+| `DATABASE_URL` | Server-only PostgreSQL transaction pooler URI, normally port 6543 |
+| `MIGRATION_DATABASE_URL` | Separate server-only session pooler or direct URI for the migration operator |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+URL-encode special characters in database passwords. Keep actual values in ignored env files or your deployment?s secret store. Use TLS for hosted PostgreSQL. Supabase service-role and secret API keys are unnecessary.
 
-## Learn More
+## Database migrations
 
-To learn more about Next.js, take a look at the following resources:
+The Supabase project?s GitHub integration was inspected on December 13, 2026. Its **Deploy to production** switch was off and the working directory was the repository root. The **Supabase CLI is the sole hosted migration runner** for this setup. Keep automatic GitHub database deployment off while this workflow is in use. The repo contains no database deployment automation.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Use Supabase CLI v3 from the repository root. Load the migration URI into your shell without printing it. The migration URI must target the intended database and use direct or session-mode connectivity. Review the SQL and preview the operation first.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```powershell
+supabase db push --dry-run "--remote=$env:MIGRATION_DATABASE_URL"
+supabase db push "--remote=$env:MIGRATION_DATABASE_URL"
+supabase migration list "--remote=$env:MIGRATION_DATABASE_URL"
+```
 
-## Deploy on Vercel
+The first migration creates `profiles`, `restaurant_settings` and `audit_logs`. SQL in `supabase/migrations` is authoritative. Drizzle Kit provides schema tooling and does not apply these migrations. Review any subsequent DDL in source before allowing a database migration.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Provision the first Admin
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. After the migration is applied, use **Authentication ? Sign In / Providers** in the Supabase dashboard to allow email/password sign-in and turn off **Allow new users to sign up**. Leave anonymous sign-ins disabled. This closes the hosted self-service endpoint as well as keeping registration out of the app.
+2. As the project owner, use **Authentication ? Users ? Add user** to provision a confirmed staff user with a strong password delivered privately. Copy that user?s UUID from the dashboard and verify the email before assigning a role.
+3. In the trusted Supabase SQL Editor, replace the sample UUID and name below with the confirmed user?s values and run the statement once. Choose `CASHIER` for cashier accounts.
+
+```sql
+insert into public.profiles (id, full_name, role)
+values ('00000000-0000-0000-0000-000000000000', 'Staff name', 'ADMIN');
+```
+
+When disabling a staff account, set `is_active = false` through a trusted administrative channel. Existing sessions are denied access on the next protected request. Sign in at `/login` as each provisioned role. Admins land on `/dashboard`; cashiers land on `/pos`.
+
+## Verify
+
+```powershell
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm exec playwright install chromium
+pnpm test:e2e
+pnpm build
+pnpm start
+```
+
+Playwright covers guest redirects, API denial, form validation and incorrect credentials. Point the suite at a dedicated test environment before using real staff fixtures. Set `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD`, `E2E_CASHIER_EMAIL`/`E2E_CASHIER_PASSWORD`, and `E2E_DISABLED_EMAIL`/`E2E_DISABLED_PASSWORD` in the test shell to enable the role, persistence, logout, tablet navigation and disabled-account checks. Supply `PLAYWRIGHT_BASE_URL` when testing an already started instance. Do not use production staff credentials.
+
+See [architecture](docs/ARCHITECTURE.md) and the [development plan](docs/DEVELOPMENT_PLAN.md) for boundaries and conventions

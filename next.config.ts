@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  distDir: process.env.THALIOS_E2E === "1" ? ".next/e2e" : ".next",
+  async redirects() {
+    return [{ source: "/", destination: "/login", permanent: false }];
+  },
   experimental: {
     agentFeedback: true,
   },

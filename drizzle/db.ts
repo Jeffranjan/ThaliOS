@@ -2,26 +2,18 @@ import "server-only";
 
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { users } from "./schema";
+import { getDatabaseEnv } from "@/lib/env/server";
 
 let db: PostgresJsDatabase | undefined;
 
 export function getDb() {
   if (!db) {
-    const connectionString = process.env.DATABASE_URL;
-
-    if (!connectionString || connectionString.includes("[YOUR-PASSWORD]")) {
-      throw new Error("Set DATABASE_URL to your Supabase transaction pooler URI.");
-    }
-
-    // The transaction pooler does not support prepared statements.
-    const client = postgres(connectionString, { prepare: false, ssl: "require" });
+    const { DATABASE_URL } = getDatabaseEnv();
+    const host = new URL(DATABASE_URL).hostname;
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(host);
+    const client = postgres(DATABASE_URL, { prepare: false, ssl: local ? false : "require", max: 3, connect_timeout: 10 });
     db = drizzle(client);
   }
 
   return db;
-}
-
-export function getAllUsers() {
-  return getDb().select().from(users);
 }

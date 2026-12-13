@@ -1,0 +1,8 @@
+project_id = "thali-os"
+
+[auth]
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+[auth.email]
+enabled = true

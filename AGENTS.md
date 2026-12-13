@@ -36,3 +36,13 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## ThaliOS engineering
+
+- Keep the App Router at the repository root and organize new work by feature.
+- Express staff authorization in the server-side session service and shared role policy. Keep database credentials and privileged operations out of Client Components.
+- Use Zod for external inputs and the shared response format for Route Handlers.
+- Treat versioned Supabase SQL as authoritative. Apply it only through the reviewed Supabase CLI workflow in the README. Preserve profile role protection and RLS grants.
+- Use integer paise or exact decimal values, transactional mutations, idempotent settlement and immutable financial history.
+- Run typecheck, lint, unit tests, applicable Playwright scenarios and a production build before release.
+- Follow the active phase boundaries in docs/DEVELOPMENT_PLAN.md.
