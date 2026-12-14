@@ -11,11 +11,11 @@ import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  const { resolvedTheme } = useTheme()
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme={resolvedTheme === "dark" ? "dark" : "light"}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
@@ -26,30 +26,31 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "#f5f5f4",
-          "--normal-text": "#1c1917",
-          "--normal-border": "#78716c",
-          "--success-bg": "#dcfce7",
-          "--success-text": "#14532d",
-          "--success-border": "#16a34a",
-          "--info-bg": "#dbeafe",
-          "--info-text": "#1e3a8a",
-          "--info-border": "#2563eb",
-          "--warning-bg": "#fef3c7",
-          "--warning-text": "#78350f",
-          "--warning-border": "#d97706",
-          "--error-bg": "#fee2e2",
-          "--error-text": "#7f1d1d",
-          "--error-border": "#dc2626",
+          "--normal-bg": "var(--toast-bg)",
+          "--normal-text": "var(--toast-text)",
+          "--normal-border": "var(--toast-border)",
+          "--success-bg": "var(--toast-success-bg)",
+          "--success-text": "var(--toast-success-text)",
+          "--success-border": "var(--toast-success-border)",
+          "--info-bg": "var(--toast-info-bg)",
+          "--info-text": "var(--toast-info-text)",
+          "--info-border": "var(--toast-info-border)",
+          "--warning-bg": "var(--toast-warning-bg)",
+          "--warning-text": "var(--toast-warning-text)",
+          "--warning-border": "var(--toast-warning-border)",
+          "--error-bg": "var(--toast-error-bg)",
+          "--error-text": "var(--toast-error-text)",
+          "--error-border": "var(--toast-error-border)",
           "--border-radius": "var(--radius-lg)",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
-          toast: "border-[1.5px]! border-l-4! shadow-xl! ring-1! ring-black/10!",
+          toast: "border-[1.5px]! border-l-4! shadow-xl! ring-1! ring-black/10! dark:ring-white/10!",
           title: "font-semibold!",
           description: "text-current! opacity-90!",
-          actionButton: "font-semibold!",
+          actionButton: "font-semibold! bg-primary! text-primary-foreground!",
+          cancelButton: "bg-secondary! text-secondary-foreground!",
         },
       }}
       {...props}

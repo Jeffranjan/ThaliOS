@@ -100,7 +100,7 @@ export function CartPanel({ cart, busy, locked, needsReview, onSave, onCheckout,
                   layoutId={`${orderTypeId}-pill`}
                   transition={layoutSpring}
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-md border bg-background shadow-xs"
+                  className="absolute inset-0 rounded-md border bg-card shadow-xs dark:bg-accent"
                 />
               )}
               <span className="relative z-10">{orderTypeLabels[type]}</span>
@@ -117,7 +117,7 @@ export function CartPanel({ cart, busy, locked, needsReview, onSave, onCheckout,
             onChange={(event) => state.setMetadata({ customerName: event.target.value })} /></label>
           <label className="grid gap-1 text-xs">Customer phone<Input type="tel" maxLength={40} disabled={editDisabled} value={state.metadata.customerPhone}
             onChange={(event) => state.setMetadata({ customerPhone: event.target.value })} /></label>
-          <label className="grid gap-1 text-xs">Order notes<textarea className="min-h-16 rounded-md border bg-background p-2 text-sm" maxLength={1000}
+          <label className="grid gap-1 text-xs">Order notes<textarea className="min-h-16 rounded-md border border-input bg-background p-2 text-sm text-foreground dark:bg-[#1b1917]" maxLength={1000}
             disabled={editDisabled} value={state.metadata.notes} onChange={(event) => state.setMetadata({ notes: event.target.value })} /></label>
         </div>
       </details>
@@ -141,7 +141,7 @@ export function CartPanel({ cart, busy, locked, needsReview, onSave, onCheckout,
             transition={{ duration: 0.16, ease: easeOut }}
             className={cn(
               "space-y-2 px-4 py-3 transition-[background-color,box-shadow] duration-200",
-              highlighted && "bg-accent/35 shadow-[inset_3px_0_0_var(--primary)]",
+              highlighted && "bg-accent/35 shadow-[inset_3px_0_0_var(--primary)] dark:bg-sidebar-accent/70",
             )}
           >
             <div className="flex justify-between gap-3">
@@ -157,7 +157,7 @@ export function CartPanel({ cart, busy, locked, needsReview, onSave, onCheckout,
                 <span
                   className={cn(
                     "min-w-8 text-center text-sm font-medium tabular-nums transition-transform duration-150 ease-out",
-                    highlighted && "scale-115 text-primary",
+                    highlighted && "scale-115 text-primary dark:text-[#fdba74]",
                   )}
                   aria-label={"Quantity for " + name}
                 >
@@ -186,7 +186,7 @@ export function CartPanel({ cart, busy, locked, needsReview, onSave, onCheckout,
         <p
           className={cn(
             "origin-right text-xl leading-tight font-semibold tabular-nums transition-[color,transform] duration-200 ease-out",
-            subtotalFlash && "scale-[1.03] text-primary",
+            subtotalFlash && "scale-[1.03] text-primary dark:text-[#fdba74]",
           )}
           aria-label="Merchandise subtotal"
         >

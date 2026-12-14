@@ -53,7 +53,7 @@ function newAllocation(method: Allocation["method"], amount = ""): Allocation {
 }
 
 const sameAdjustments = (a: Adjustments, b: Adjustments) => JSON.stringify(a) === JSON.stringify(b);
-const inputClass = "h-10 w-full rounded-md border bg-background px-2 text-sm";
+const inputClass = "h-10 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground dark:bg-[#1b1917]";
 
 export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersion, onSettled, onProtected }: {
   order: CheckoutOrder;
@@ -230,13 +230,13 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
         transition={{ duration: 0.25, ease: easeOut }}
         className="min-h-0 space-y-4 overflow-y-auto p-4"
       >
-        <div className="rounded-lg border bg-accent p-4">
+        <div className="rounded-lg border bg-accent/70 p-4 dark:bg-sidebar-accent/55">
           <div className="flex items-center gap-2.5 font-semibold">
             <motion.span
               initial={{ scale: 0.6, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={successSpring}
-              className="grid size-6 shrink-0 place-items-center rounded-full bg-emerald-600 text-white"
+              className="grid size-6 shrink-0 place-items-center rounded-full bg-emerald-600 text-white dark:bg-emerald-500/20 dark:text-emerald-300 dark:ring-1 dark:ring-emerald-400/40"
             >
               <Check aria-hidden="true" className="size-3.5 stroke-[2.5]" />
             </motion.span>
@@ -296,7 +296,7 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
           </div>}
           {active && !paying && <div className="animate-in fade-in-0 rounded-lg border p-4"><BillTotals bill={active.bill} /></div>}
           {paying && saved && <div className="animate-in fade-in-0 space-y-4">
-            <div className="flex justify-between gap-2 rounded-lg border bg-accent p-4 font-semibold">
+            <div className="flex justify-between gap-2 rounded-lg border bg-accent/70 p-4 font-semibold dark:bg-sidebar-accent/55">
               <span>Amount payable</span><span className="tabular-nums">{formatPrice(payable)}</span>
             </div>
             {payable === 0 ? <p className="text-sm text-muted-foreground">No payment is needed for this zero-value bill.</p> : <>

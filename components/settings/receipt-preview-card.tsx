@@ -119,12 +119,14 @@ export function ReceiptPreviewCard({
         </p>
         <span className="text-xs text-muted-foreground">Format: {format}</span>
       </div>
-      <div className="overflow-x-auto rounded-lg border bg-white p-3">
-        {format === "a4" ? (
-          <A4Invoice invoice={sampleInvoice} preferences={preferences} />
-        ) : (
-          <ThermalReceipt invoice={sampleInvoice} format={format} preferences={preferences} />
-        )}
+      <div className="overflow-x-auto rounded-lg border bg-muted/50 p-3">
+        <div className="mx-auto w-fit rounded border border-neutral-300 bg-white shadow-xs">
+          {format === "a4" ? (
+            <A4Invoice invoice={sampleInvoice} preferences={preferences} />
+          ) : (
+            <ThermalReceipt invoice={sampleInvoice} format={format} preferences={preferences} />
+          )}
+        </div>
       </div>
     </section>
   );

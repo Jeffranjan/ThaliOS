@@ -14,8 +14,14 @@ import { orderStatusLabels, orderStatuses, orderTypeLabels, orderTypes, type Ord
 import { CancelOrderButton } from "./cancel-order";
 import { orderMessage, orderTime, useOrderList } from "./order-client";
 
+const orderStatusClasses: Record<OrderStatus, string> = {
+  OPEN: "border-warning/30 bg-warning/15 text-warning",
+  COMPLETED: "border-success/30 bg-success/15 text-success",
+  CANCELLED: "border-destructive/30 bg-destructive/15 text-destructive",
+};
+
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
-  return <Badge variant={status === "OPEN" ? "secondary" : "outline"} className={status === "CANCELLED" ? "text-destructive" : undefined}>
+  return <Badge variant="outline" className={orderStatusClasses[status]}>
     {orderStatusLabels[status]}
   </Badge>;
 }
@@ -51,7 +57,7 @@ export function OrderHistory() {
           </span>
         </label>
         <label className="grid gap-1 text-xs font-medium">Order type
-          <select className="h-9 rounded-md border bg-background px-2 text-sm" value={orderType ?? ""}
+          <select className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground dark:bg-[#1b1917]" value={orderType ?? ""}
             onChange={(event) => { setType(orderTypes.find((value) => value === event.target.value)); setPage(1); }}>
             <option value="">All types</option>{orderTypes.map((value) => <option key={value} value={value}>{orderTypeLabels[value]}</option>)}
           </select>

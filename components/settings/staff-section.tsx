@@ -239,7 +239,12 @@ export function StaffSection({ currentAdminId }: { currentAdminId: string }) {
                         </Badge>
                       </td>
                       <td className="px-3 py-3">
-                        <Badge variant={member.isActive ? "secondary" : "outline"} className={!member.isActive ? "text-destructive" : undefined}>
+                        <Badge
+                          variant="outline"
+                          className={member.isActive
+                            ? "border-success/30 bg-success/15 text-success"
+                            : "border-destructive/30 bg-destructive/15 text-destructive"}
+                        >
                           {member.isActive ? "Active" : "Inactive"}
                         </Badge>
                       </td>

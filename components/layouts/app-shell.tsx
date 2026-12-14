@@ -12,6 +12,7 @@ import { logout } from "@/lib/auth/actions";
 import { canAccess, destinations, landingPage } from "@/lib/auth/policy";
 import type { Staff } from "@/lib/auth/session";
 import { WorkspaceNavigationProvider, useWorkspaceNavigation } from "./workspace-navigation";
+import { ThemeToggle } from "./theme-toggle";
 
 const icons = {
   "/dashboard": LayoutDashboard,
@@ -54,7 +55,7 @@ function Navigation({ staff }: { staff: Staff }) {
                       asChild
                       isActive={active}
                       tooltip={label}
-                      className="group/nav h-10 gap-3 rounded-lg px-3 text-sm font-medium transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.98] group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0! [&>svg]:size-[18px] [&>svg]:transition-transform [&>svg]:duration-150 group-hover/nav:[&>svg]:scale-105"
+                      className="group/nav h-10 gap-3 rounded-lg px-3 text-sm font-medium transition-[color,background-color,transform] duration-150 ease-out hover:bg-accent hover:text-accent-foreground active:scale-[0.98] data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[active=true]:hover:bg-sidebar-accent group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0! [&>svg]:size-[18px] [&>svg]:transition-transform [&>svg]:duration-150 group-hover/nav:[&>svg]:scale-105"
                     >
                       <Link href={href} aria-current={active ? "page" : undefined} onNavigate={(event) => {
                         if (canNavigate(href, () => { setOpenMobile(false); router.push(href); })) setOpenMobile(false);
@@ -115,9 +116,12 @@ export function AppShell({ staff, children }: { staff: Staff; children: ReactNod
         <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-background focus:p-4">Skip to content</a>
         <Navigation staff={staff} />
         <SidebarInset id="main-content" tabIndex={-1} className="min-w-0 print:bg-white">
-          <header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b bg-card px-4 sm:px-6 print:hidden">
+          <header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b bg-sidebar px-4 sm:px-6 print:hidden">
             <SidebarTrigger className="size-10" aria-label="Toggle navigation" />
             <span className="text-sm font-medium text-muted-foreground">ThaliOS workspace</span>
+            <div className="ml-auto">
+              <ThemeToggle />
+            </div>
           </header>
           <div className={"mx-auto w-full px-4 py-8 sm:px-8 sm:py-10 print:m-0 print:max-w-none print:p-0 " + (pos ? "max-w-[100rem]" : "max-w-6xl")}>{children}</div>
         </SidebarInset>

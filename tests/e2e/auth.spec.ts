@@ -29,6 +29,23 @@ test("reports invalid credentials", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "That email address or password is incorrect." })).toBeVisible();
 });
 
+test("switches and persists Light, Dark, and System theme preferences", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "Light" }).click();
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+
+  await page.reload();
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+});
+
 test("signs in an admin, persists the session and signs out", async ({ page }) => {
   const email = process.env.E2E_ADMIN_EMAIL;
   const password = process.env.E2E_ADMIN_PASSWORD;

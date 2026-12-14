@@ -80,7 +80,9 @@ export function InvoiceView({ id, preferences = defaultReceiptPreferences }: { i
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-3xl font-semibold tracking-tight">Invoice {invoice.invoiceNumber}</h1>
           <Badge variant="outline">{title}</Badge>
-          <Badge variant="secondary">{invoice.grandTotalPaise === 0 ? "Settled (₹0.00)" : "Paid"}</Badge>
+          <Badge variant="outline" className="border-success/30 bg-success/15 text-success">
+            {invoice.grandTotalPaise === 0 ? "Settled (₹0.00)" : "Paid"}
+          </Badge>
         </div>
         <p className="text-sm text-muted-foreground">
           {order.number} · {orderTypeLabels[order.type]} · {orderTime(invoice.issuedAt, issuer.timezone)} · Settled by {settledByName}

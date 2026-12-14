@@ -70,7 +70,7 @@ export function PosCatalog({ catalog, disabled, onAdd }: {
     <div className="flex gap-2">
       <div className="relative flex-1">
         <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search menu" placeholder="Search item name or code" className="h-11 bg-card pl-10" />
+        <Input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search menu" placeholder="Search item name or code" className="h-11 bg-card pl-10 dark:bg-[#1b1917]" />
       </div>
       <Button type="button" variant="outline" size="icon" className="size-11 bg-card" onClick={() => void catalog.refetch()} disabled={catalog.isFetching}
         aria-label="Refresh menu"><RefreshCw aria-hidden="true" className={catalog.isFetching ? "animate-spin" : ""} /></Button>
@@ -88,7 +88,7 @@ export function PosCatalog({ catalog, disabled, onAdd }: {
               "relative inline-flex min-h-10 cursor-pointer items-center justify-center rounded-md border px-4 py-2 text-sm font-medium transition-[color,border-color,background-color,box-shadow,transform] duration-150 ease-out outline-none active:scale-[0.97] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
               selected
                 ? "border-primary text-primary-foreground shadow-xs"
-                : "border-input bg-background text-foreground shadow-xs hover:border-foreground/20 hover:bg-accent hover:text-accent-foreground",
+                : "border-border bg-card text-foreground shadow-xs hover:border-foreground/25 hover:bg-accent hover:text-accent-foreground",
             )}
           >
             {selected && (
@@ -123,8 +123,8 @@ export function PosCatalog({ catalog, disabled, onAdd }: {
                 ? addWithFeedback(catalogSnapshot(category, item, null))
                 : setPortion({ categoryId: category.id, itemId: item.id })}
               className={cn(
-                "group flex min-h-32 min-w-0 cursor-pointer flex-col items-start justify-between gap-3 rounded-xl border bg-card p-3.5 text-left shadow-xs transition-[background-color,border-color,box-shadow,transform] duration-150 ease-out outline-none select-none hover:border-primary/50 hover:bg-accent/55 hover:shadow-sm active:scale-[0.975] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100 sm:p-4",
-                flashed && "border-primary bg-accent/80 shadow-sm ring-2 ring-primary/25",
+                "group flex min-h-32 min-w-0 cursor-pointer flex-col items-start justify-between gap-3 rounded-xl border bg-card p-3.5 text-left shadow-xs transition-[background-color,border-color,box-shadow,transform] duration-150 ease-out outline-none select-none hover:border-primary/50 hover:bg-accent/65 hover:shadow-sm active:scale-[0.975] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100 sm:p-4",
+                flashed && "border-primary bg-accent/80 shadow-sm ring-2 ring-primary/30 dark:bg-sidebar-accent",
               )}
             >
               <span className="min-w-0">

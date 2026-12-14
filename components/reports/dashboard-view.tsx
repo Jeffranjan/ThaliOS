@@ -165,7 +165,7 @@ export function DashboardView({ staffName }: { staffName: string }) {
                       <span>{formatPrice(row.amountPaise)} · {(row.percentageBps / 100).toFixed(1)}%</span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${row.percentageBps / 100}%` }} />
+                      <div className="h-full rounded-full bg-chart-1" style={{ width: `${row.percentageBps / 100}%` }} />
                     </div>
                   </li>
                 ))}
@@ -185,7 +185,7 @@ export function DashboardView({ staffName }: { staffName: string }) {
                       <span>{row.orderCount} ({(row.percentageBps / 100).toFixed(1)}%) · {formatPrice(row.salesPaise)}</span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full rounded-full bg-primary/80" style={{ width: `${row.percentageBps / 100}%` }} />
+                      <div className="h-full rounded-full bg-chart-2" style={{ width: `${row.percentageBps / 100}%` }} />
                     </div>
                   </li>
                 ))}

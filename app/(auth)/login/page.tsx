@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { ThemeToggle } from "@/components/layouts/theme-toggle";
 import { Brand } from "@/components/shared/brand";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSession } from "@/lib/auth/session";
@@ -35,7 +36,10 @@ export default function LoginPage() {
           <div className="absolute inset-24 rounded-full border border-brand-highlight/20" />
         </div>
       </aside>
-      <section aria-label="Staff sign-in" className="flex items-center px-6 py-12 sm:px-12">
+      <section aria-label="Staff sign-in" className="relative flex items-center px-6 py-12 sm:px-12">
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+          <ThemeToggle />
+        </div>
         <Suspense fallback={<Skeleton className="mx-auto h-72 w-full max-w-sm" />}><LoginContent /></Suspense>
       </section>
     </main>

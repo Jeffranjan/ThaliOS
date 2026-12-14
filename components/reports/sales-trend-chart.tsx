@@ -64,7 +64,7 @@ export function SalesTrendChart({ bucketMode, buckets }: { bucketMode: BucketMod
                       className={
                         "block w-full max-w-8 rounded-t transition-[height,background-color] duration-200 ease-out " +
                         (bucket.salesPaise > 0
-                          ? selectedKey === bucket.key ? "bg-primary" : "bg-primary/80 hover:bg-primary"
+                          ? selectedKey === bucket.key ? "bg-chart-1" : "bg-chart-1/80 hover:bg-chart-1"
                           : "bg-muted/60")
                       }
                     />
