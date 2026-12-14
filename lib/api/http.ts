@@ -15,8 +15,8 @@ export function validateInput<T>(schema: z.ZodType<T>, input: unknown): T {
 
 const privateHeaders = { "Cache-Control": "private, no-store" };
 
-export function apiSuccess<T>(data: T) {
-  return NextResponse.json({ success: true, data }, { headers: privateHeaders });
+export function apiSuccess<T>(data: T, status = 200) {
+  return NextResponse.json({ success: true, data }, { status, headers: privateHeaders });
 }
 
 export function apiFailure(error: unknown, operation: string) {

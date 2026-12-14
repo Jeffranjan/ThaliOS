@@ -1,5 +1,7 @@
 import { boolean, index, integer, jsonb, pgEnum, pgSchema, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
+export * from "./menu";
+
 const authUsers = pgSchema("auth").table("users", { id: uuid("id").primaryKey() });
 export const staffRole = pgEnum("staff_role", ["ADMIN", "CASHIER"]);
 

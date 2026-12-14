@@ -2,7 +2,7 @@
 
 Every order. Every bill. Simplified.
 
-ThaliOS is the Phase 1 foundation for a single-outlet restaurant POS. It includes staff access and a protected workspace. Business modules are marked as placeholders.
+ThaliOS is a single-outlet restaurant POS under development. The protected staff workspace includes menu and category management. The POS, orders, sales and settings routes are placeholders.
 
 ## Setup
 
@@ -37,7 +37,7 @@ supabase db push "--remote=$env:MIGRATION_DATABASE_URL"
 supabase migration list "--remote=$env:MIGRATION_DATABASE_URL"
 ```
 
-The first migration creates `profiles`, `restaurant_settings` and `audit_logs`. SQL in `supabase/migrations` is authoritative. Drizzle Kit provides schema tooling and does not apply these migrations. Review any subsequent DDL in source before allowing a database migration.
+The first migration creates `profiles`, `restaurant_settings` and `audit_logs`. The menu migration adds categories, items and portion variants. SQL in `supabase/migrations` is authoritative. Drizzle Kit provides schema tooling and does not apply these migrations. Review subsequent DDL before allowing a database migration.
 
 ## Provision the first Admin
 
@@ -66,4 +66,4 @@ pnpm start
 
 Playwright covers guest redirects, API denial, form validation and incorrect credentials. Point the suite at a dedicated test environment before using real staff fixtures. Set `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD`, `E2E_CASHIER_EMAIL`/`E2E_CASHIER_PASSWORD`, and `E2E_DISABLED_EMAIL`/`E2E_DISABLED_PASSWORD` in the test shell to enable the role, persistence, logout, tablet navigation and disabled-account checks. Supply `PLAYWRIGHT_BASE_URL` when testing an already started instance. Do not use production staff credentials.
 
-See [architecture](docs/ARCHITECTURE.md) and the [development plan](docs/DEVELOPMENT_PLAN.md) for boundaries and conventions
+See [menu management](docs/MENU.md) for the staff permissions, catalog API, development seed and menu tests. See [architecture](docs/ARCHITECTURE.md) and the [development plan](docs/DEVELOPMENT_PLAN.md) for boundaries and conventions.
