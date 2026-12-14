@@ -1,4 +1,3 @@
-
 # Point of Sale and order management
 
 Active Admins and Cashiers share the restaurant's orders. Open `/pos` to search the sellable catalog by name or code, filter by category, and choose items and portions. The cart supports Dine-in, Takeaway and Delivery, optional customer details, and order and line notes.
@@ -24,13 +23,13 @@ The merchandise subtotal is the sum of quantity multiplied by selling price, inc
 
 All responses use the shared ThaliOS JSON envelope. Error responses may contain structured `error.details`.
 
-| Method | Path | Behavior |
-| --- | --- | --- |
-| GET | `/api/orders` | List by optional `search`, `status`, `orderType`, `startDate`, `endDate`, `page` and `pageSize`. Date filters are inclusive restaurant-local dates in `YYYY-MM-DD`. Results sort by creation time and UUID descending. |
-| POST | `/api/orders` | Create an open order with a UUID `createKey`. Returns 201 with historical lines, actors, timestamps and version. |
-| GET | `/api/orders/[id]` | Retrieve the historical order and lines. |
-| PATCH | `/api/orders/[id]` | Replace the working contents of an open order using its expected `version`. |
-| POST | `/api/orders/[id]/cancel` | Cancel an open order with `version` and a non-empty `reason`. |
+| Method | Path                      | Behavior                                                                                                                                                                                                               |
+| ------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/orders`             | List by optional `search`, `status`, `orderType`, `startDate`, `endDate`, `page` and `pageSize`. Date filters are inclusive restaurant-local dates in `YYYY-MM-DD`. Results sort by creation time and UUID descending. |
+| POST   | `/api/orders`             | Create an open order with a UUID `createKey`. Returns 201 with historical lines, actors, timestamps and version.                                                                                                       |
+| GET    | `/api/orders/[id]`        | Retrieve the historical order and lines.                                                                                                                                                                               |
+| PATCH  | `/api/orders/[id]`        | Replace the working contents of an open order using its expected `version`.                                                                                                                                            |
+| POST   | `/api/orders/[id]/cancel` | Cancel an open order with `version` and a non-empty `reason`.                                                                                                                                                          |
 
 Create and edit requests send `orderType`, optional `customerName`, `customerPhone` and `notes`, and an `items` array. New lines send `menuItemId`, nullable `variantId`, `quantity`, optional `notes` and `observed` (the displayed `unitPricePaise`, `taxRateBps` and `taxInclusive`). Retained lines send `orderItemId`, `quantity` and optional `notes`. When increasing a saved line directly through the API, supply the current observation for the additional quantity. Omitted lines are removed on a successful edit. Clients cannot submit authoritative totals, staff IDs or lifecycle status.
 

@@ -43,39 +43,39 @@ POS cart state already lives in a scoped Zustand store. This phase keeps the sto
 
 ## Before and after measurements
 
-| Cold-cache local Dashboard, Lighthouse mobile | Baseline | Phase 10 |
-| --- | ---: | ---: |
-| Performance | 81 | 83 |
-| Accessibility | 100 | 100 |
-| FCP | 993 ms | 966 ms |
-| LCP | 993 ms | 966 ms |
-| Total Blocking Time | 823 ms | 711 ms |
-| Speed Index | 993 ms | 966 ms |
-| CLS | 0.0085 | 0.0085 |
-| JavaScript boot-up audit | 1,783 ms | 1,577 ms |
-| Total transfer in Lighthouse trace | 456,760 bytes | 517,247 bytes |
+| Cold-cache local Dashboard, Lighthouse mobile |      Baseline |      Phase 10 |
+| --------------------------------------------- | ------------: | ------------: |
+| Performance                                   |            81 |            83 |
+| Accessibility                                 |           100 |           100 |
+| FCP                                           |        993 ms |        966 ms |
+| LCP                                           |        993 ms |        966 ms |
+| Total Blocking Time                           |        823 ms |        711 ms |
+| Speed Index                                   |        993 ms |        966 ms |
+| CLS                                           |        0.0085 |        0.0085 |
+| JavaScript boot-up audit                      |      1,783 ms |      1,577 ms |
+| Total transfer in Lighthouse trace            | 456,760 bytes | 517,247 bytes |
 
 Baseline performance was 68–81 across three runs and Phase 10 was 82–84. Total Blocking Time was 817–960 ms before and 657–751 ms after. The local performance result remained below 90 and both builds exceeded the 200 ms blocking-time goal. The production score of 53 came from a different browser and deployment and is excluded from the comparison above. The optimized Dashboard showed lower blocking time with roughly 60 KB more total transfer in the Lighthouse trace. Emitted bundle size and per-page transfer measure different things. The trace comparison does not isolate which resources explain the increase.
 
 | Median click to visible page structure | First before | First after | Repeat before | Repeat after |
-| --- | ---: | ---: | ---: | ---: |
-| Dashboard → POS | 588 ms | 124 ms | 392 ms | 62 ms |
-| POS → Orders | 423 ms | 386 ms | 431 ms | 374 ms |
-| Orders → Menu | 425 ms | 385 ms | 404 ms | 378 ms |
-| Menu → Dashboard | 625 ms | 75 ms | 380 ms | 52 ms |
-| Dashboard → Reports | 420 ms | 380 ms | 413 ms | 371 ms |
-| Reports → Settings | 427 ms | 391 ms | 382 ms | 372 ms |
+| -------------------------------------- | -----------: | ----------: | ------------: | -----------: |
+| Dashboard → POS                        |       588 ms |      124 ms |        392 ms |        62 ms |
+| POS → Orders                           |       423 ms |      386 ms |        431 ms |       374 ms |
+| Orders → Menu                          |       425 ms |      385 ms |        404 ms |       378 ms |
+| Menu → Dashboard                       |       625 ms |       75 ms |        380 ms |        52 ms |
+| Dashboard → Reports                    |       420 ms |      380 ms |        413 ms |       371 ms |
+| Reports → Settings                     |       427 ms |      391 ms |        382 ms |       372 ms |
 
 Both builds used SPA navigation for every sidebar transition. The total measured API completions in the desktop observation windows stayed at 24. Warm reload median Dashboard TTFB was 36 ms before and 33 ms after, and FCP was 512 ms before and 480 ms after. Browser request TTFB medians were mixed:
 
-| API | Before | After |
-| --- | ---: | ---: |
-| Menu catalog | 80 ms | 69 ms |
-| Order list | 45 ms | 67 ms |
-| Dashboard | 137 ms | 201 ms |
-| Sales report | 91 ms | 39 ms |
-| Tax report | 79 ms | 33 ms |
-| Settings | 42 ms | 24 ms |
+| API          | Before |  After |
+| ------------ | -----: | -----: |
+| Menu catalog |  80 ms |  69 ms |
+| Order list   |  45 ms |  67 ms |
+| Dashboard    | 137 ms | 201 ms |
+| Sales report |  91 ms |  39 ms |
+| Tax report   |  79 ms |  33 ms |
+| Settings     |  42 ms |  24 ms |
 
 The Dashboard API slowdown in this small browser sample remains open. The API values include local process scheduling, auth and database work. The overview change removes three SQL round trips per overview request while keeping its financial reconciliation. Additional instrumentation or a matched preview deployment would be needed to isolate the Dashboard API timing and the remaining main-thread cost. All after measurements above describe the isolated build.
 

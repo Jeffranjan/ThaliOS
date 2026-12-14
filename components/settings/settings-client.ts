@@ -4,7 +4,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { menuKeys, queryPath } from "@/components/menu/menu-client";
 import { workspaceRequest } from "@/components/orders/order-client";
 import type {
-  AccountProfile, AuditLogResponse, RestaurantSettingsState, StaffListResponse,
+  AccountProfile,
+  AuditLogResponse,
+  RestaurantSettingsState,
+  StaffListResponse,
 } from "@/lib/settings/model";
 
 export const settingsKeys = {
@@ -19,15 +22,28 @@ export const settingsKeys = {
 export function useSettingsState() {
   return useQuery({
     queryKey: settingsKeys.state,
-    queryFn: ({ signal }) => workspaceRequest<RestaurantSettingsState>("/api/settings", "GET", undefined, signal),
+    queryFn: ({ signal }) =>
+      workspaceRequest<RestaurantSettingsState>(
+        "/api/settings",
+        "GET",
+        undefined,
+        signal,
+      ),
     staleTime: 60_000,
   });
 }
 
-export function useStaffList(filters: { search?: string; status: string; role: string }) {
+export function useStaffList(filters: {
+  search?: string;
+  status: string;
+  role: string;
+}) {
   return useQuery({
     queryKey: settingsKeys.staff(filters),
-    queryFn: () => workspaceRequest<StaffListResponse>("/api/staff" + queryPath("", filters)),
+    queryFn: () =>
+      workspaceRequest<StaffListResponse>(
+        "/api/staff" + queryPath("", filters),
+      ),
   });
 }
 
@@ -38,10 +54,16 @@ export function useAccountProfile() {
   });
 }
 
-export function useAuditLogs(filters: { action?: string; page: number; pageSize: number }, enabled = true) {
+export function useAuditLogs(
+  filters: { action?: string; page: number; pageSize: number },
+  enabled = true,
+) {
   return useQuery({
     queryKey: settingsKeys.audit(filters),
-    queryFn: () => workspaceRequest<AuditLogResponse>("/api/settings/audit" + queryPath("", filters)),
+    queryFn: () =>
+      workspaceRequest<AuditLogResponse>(
+        "/api/settings/audit" + queryPath("", filters),
+      ),
     enabled,
   });
 }

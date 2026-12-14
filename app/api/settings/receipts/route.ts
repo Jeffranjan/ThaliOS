@@ -4,5 +4,9 @@ import { updateReceiptSettings } from "@/lib/settings/service";
 
 export function PATCH(request: Request) {
   return staffResponse("update receipt settings", "admin", async (actor) =>
-    updateReceiptSettings(actor.id, await requestBody(request, receiptSettingsInput)));
+    updateReceiptSettings(
+      actor.id,
+      await requestBody(request, receiptSettingsInput),
+    ),
+  );
 }

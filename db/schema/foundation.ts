@@ -48,7 +48,11 @@ export const restaurantSettings = pgTable("restaurant_settings", {
     .notNull()
     .default(false),
   receiptPaperMm: smallint("receipt_paper_mm").notNull().default(80),
-  receiptDefaultFormat: text("receipt_default_format", { enum: ["58mm", "80mm", "a4"] }).notNull().default("80mm"),
+  receiptDefaultFormat: text("receipt_default_format", {
+    enum: ["58mm", "80mm", "a4"],
+  })
+    .notNull()
+    .default("80mm"),
   receiptHeader: text("receipt_header"),
   receiptFooter: text("receipt_footer"),
   roundingMode: text("rounding_mode", {
@@ -57,7 +61,9 @@ export const restaurantSettings = pgTable("restaurant_settings", {
     .notNull()
     .default("none"),
   roundingIncrementPaise: integer("rounding_increment_paise"),
-  billingTaxMode: text("billing_tax_mode", { enum: ["UNREGISTERED", "INTRA_STATE", "INTER_STATE"] }),
+  billingTaxMode: text("billing_tax_mode", {
+    enum: ["UNREGISTERED", "INTRA_STATE", "INTER_STATE"],
+  }),
   packagingTaxRateBps: integer("packaging_tax_rate_bps"),
   packagingTaxInclusive: boolean("packaging_tax_inclusive"),
   deliveryTaxRateBps: integer("delivery_tax_rate_bps"),

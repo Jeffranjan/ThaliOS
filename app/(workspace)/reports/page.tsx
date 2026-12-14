@@ -8,7 +8,11 @@ export const metadata = { title: "Sales & Reports" };
 
 async function AuthorizedReports() {
   await requirePageAccess("/reports");
-  return <WorkspaceMotion><ReportsView /></WorkspaceMotion>;
+  return (
+    <WorkspaceMotion>
+      <ReportsView />
+    </WorkspaceMotion>
+  );
 }
 
 export default function Page() {

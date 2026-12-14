@@ -10,5 +10,9 @@ async function Orders() {
 }
 
 export default function Page() {
-  return <Suspense fallback={<p role="status">Loading orders…</p>}><Orders /></Suspense>;
+  return (
+    <Suspense fallback={<p role="status">Loading orders…</p>}>
+      <Orders />
+    </Suspense>
+  );
 }

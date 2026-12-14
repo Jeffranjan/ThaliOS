@@ -35,14 +35,14 @@ Active Admins and Cashiers calculate authoritative bills, record manual payments
 
 Active `ADMIN` and `CASHIER` accounts share billing preview, adjustment persistence, settlement, payment history and invoice viewing. Unauthenticated requests receive `401 UNAUTHENTICATED`; inactive staff accounts receive `403 FORBIDDEN`. Client-supplied totals, actor IDs, roles, order statuses and payment statuses are rejected or ignored. Browser roles have no grants on `invoice_counters`, `invoices` or `payments`, and RLS is enabled on all three tables.
 
-| Method | Path | Behavior |
-| --- | --- | --- |
-| POST | `/api/orders/[id]/billing/preview` | Repeatable-read, read-only bill calculation returning `BillPreview` and SHA-256 `fingerprint` for `version` and optional `adjustments`. Does not mutate orders, invoices or audit logs. |
-| PATCH | `/api/orders/[id]/billing` | Validates and persists `billing_adjustments` on an `OPEN` order with optimistic `version` increment and discount/charge audit logging. |
-| POST | `/api/orders/[id]/settle` | Atomically settles an `OPEN` order using `version`, `adjustments`, `fingerprint`, `settlementKey` and `payments`, returning `InvoiceDetail`. |
-| GET | `/api/orders/[id]/payments` | Returns ordered `RecordedPayment[]` for the order's invoice (or `[]` while unsettled). |
-| GET | `/api/orders/[id]/invoice` | Returns `InvoiceDetail` for the order (`404 INVOICE_NOT_FOUND` if unsettled). |
-| GET | `/api/invoices/[id]` | Returns immutable `InvoiceDetail` by invoice UUID. |
+| Method | Path                               | Behavior                                                                                                                                                                                |
+| ------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/orders/[id]/billing/preview` | Repeatable-read, read-only bill calculation returning `BillPreview` and SHA-256 `fingerprint` for `version` and optional `adjustments`. Does not mutate orders, invoices or audit logs. |
+| PATCH  | `/api/orders/[id]/billing`         | Validates and persists `billing_adjustments` on an `OPEN` order with optimistic `version` increment and discount/charge audit logging.                                                  |
+| POST   | `/api/orders/[id]/settle`          | Atomically settles an `OPEN` order using `version`, `adjustments`, `fingerprint`, `settlementKey` and `payments`, returning `InvoiceDetail`.                                            |
+| GET    | `/api/orders/[id]/payments`        | Returns ordered `RecordedPayment[]` for the order's invoice (or `[]` while unsettled).                                                                                                  |
+| GET    | `/api/orders/[id]/invoice`         | Returns `InvoiceDetail` for the order (`404 INVOICE_NOT_FOUND` if unsettled).                                                                                                           |
+| GET    | `/api/invoices/[id]`               | Returns immutable `InvoiceDetail` by invoice UUID.                                                                                                                                      |
 
 ## Database migration and configuration assumptions
 

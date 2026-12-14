@@ -3,7 +3,11 @@
 import { A4Invoice } from "@/components/billing/templates/a4-invoice";
 import { ThermalReceipt } from "@/components/billing/templates/thermal-receipt";
 import { calculateBill } from "@/lib/billing/calculate";
-import { emptyAdjustments, type BillPolicy, type InvoiceDetail } from "@/lib/billing/model";
+import {
+  emptyAdjustments,
+  type BillPolicy,
+  type InvoiceDetail,
+} from "@/lib/billing/model";
 import type { PrintFormat, ReceiptPreferences } from "@/lib/billing/print";
 
 const sampleId = "00000000-0000-4000-8000-000000000000";
@@ -33,12 +37,16 @@ export function ReceiptPreviewCard({
   header: string | null;
   footer: string | null;
 }) {
-  const effectiveMode = taxMode !== "UNREGISTERED" && gstin && address ? taxMode : "UNREGISTERED";
+  const effectiveMode =
+    taxMode !== "UNREGISTERED" && gstin && address ? taxMode : "UNREGISTERED";
   const policy: BillPolicy = {
     issuer: {
       name: restaurantName.trim() || "Sample Restaurant",
       legalName: legalBusinessName,
-      address: effectiveMode === "UNREGISTERED" ? address : address || "Sample Address",
+      address:
+        effectiveMode === "UNREGISTERED"
+          ? address
+          : address || "Sample Address",
       phone,
       email,
       gstin: effectiveMode === "UNREGISTERED" ? null : gstin,
@@ -112,7 +120,10 @@ export function ReceiptPreviewCard({
   };
 
   return (
-    <section aria-label="Sample receipt preview" className="space-y-3 rounded-xl border bg-muted/35 p-4">
+    <section
+      aria-label="Sample receipt preview"
+      className="space-y-3 rounded-xl border bg-muted/35 p-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Sample Preview Only — Not a saved invoice
@@ -124,7 +135,11 @@ export function ReceiptPreviewCard({
           {format === "a4" ? (
             <A4Invoice invoice={sampleInvoice} preferences={preferences} />
           ) : (
-            <ThermalReceipt invoice={sampleInvoice} format={format} preferences={preferences} />
+            <ThermalReceipt
+              invoice={sampleInvoice}
+              format={format}
+              preferences={preferences}
+            />
           )}
         </div>
       </div>

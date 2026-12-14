@@ -9,25 +9,41 @@ import { getOrder } from "@/lib/orders/service";
 
 export const metadata = { title: "Point of Sale" };
 
-async function PosWorkspace({ searchParams }: Pick<PageProps<"/pos">, "searchParams">) {
+async function PosWorkspace({
+  searchParams,
+}: Pick<PageProps<"/pos">, "searchParams">) {
   await requirePageAccess("/pos");
   const { order } = await searchParams;
   if (order === undefined) return <PointOfSale key="new" />;
   const parsed = orderId.safeParse(order);
-  if (!parsed.success) return <PointOfSale key="invalid" initialError="This order link is invalid." />;
+  if (!parsed.success)
+    return (
+      <PointOfSale key="invalid" initialError="This order link is invalid." />
+    );
   const initial = await getOrder(parsed.data).catch((error: unknown) => {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
   });
-  if (!initial) return <PointOfSale key={parsed.data} initialError="This order was not found." />;
-  if (initial.status !== "OPEN") return <PointOfSale key={initial.id} initialError="This order is no longer open. Its details are available in Orders." />;
+  if (!initial)
+    return (
+      <PointOfSale key={parsed.data} initialError="This order was not found." />
+    );
+  if (initial.status !== "OPEN")
+    return (
+      <PointOfSale
+        key={initial.id}
+        initialError="This order is no longer open. Its details are available in Orders."
+      />
+    );
   return <PointOfSale key={initial.id} initial={initial} />;
 }
 
 export default function Page({ searchParams }: PageProps<"/pos">) {
   return (
     <Suspense fallback={<PosLoading />}>
-      <WorkspaceMotion><PosWorkspace searchParams={searchParams} /></WorkspaceMotion>
+      <WorkspaceMotion>
+        <PosWorkspace searchParams={searchParams} />
+      </WorkspaceMotion>
     </Suspense>
   );
 }

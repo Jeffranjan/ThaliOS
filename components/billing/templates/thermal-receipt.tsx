@@ -1,11 +1,19 @@
 import { paymentLabels, type InvoiceDetail } from "../../../lib/billing/model";
 import {
-  formatInvoiceMoney, formatReceiptDateTime, invoiceDocumentTitle,
-  type CurrencyDisplay, type ReceiptPreferences,
+  formatInvoiceMoney,
+  formatReceiptDateTime,
+  invoiceDocumentTitle,
+  type CurrencyDisplay,
+  type ReceiptPreferences,
 } from "../../../lib/billing/print";
 import { orderTypeLabels } from "../../../lib/orders/model";
 
-export function ThermalReceipt({ invoice, format, preferences, currencyDisplay = "symbol" }: {
+export function ThermalReceipt({
+  invoice,
+  format,
+  preferences,
+  currencyDisplay = "symbol",
+}: {
   invoice: InvoiceDetail;
   format: "58mm" | "80mm";
   preferences: ReceiptPreferences;
@@ -23,22 +31,36 @@ export function ThermalReceipt({ invoice, format, preferences, currencyDisplay =
       data-receipt-format={format}
       className={
         "mx-auto bg-white text-black font-mono tabular-nums antialiased " +
-        (compact ? "w-[54mm] max-w-full px-1.5 py-2 text-[10.5px] leading-[1.35]" : "w-[72mm] max-w-full px-2.5 py-3 text-[12px] leading-[1.4]")
+        (compact
+          ? "w-[54mm] max-w-full px-1.5 py-2 text-[10.5px] leading-[1.35]"
+          : "w-[72mm] max-w-full px-2.5 py-3 text-[12px] leading-[1.4]")
       }
     >
       {preferences.receiptHeader && (
-        <p className="mb-2 whitespace-pre-wrap break-words text-center text-[0.92em]">{preferences.receiptHeader}</p>
+        <p className="mb-2 whitespace-pre-wrap break-words text-center text-[0.92em]">
+          {preferences.receiptHeader}
+        </p>
       )}
 
       <header className="space-y-0.5 border-b border-dashed border-black pb-2 text-center">
-        <h1 className="text-[1.15em] font-bold tracking-tight uppercase break-words">{issuer.name}</h1>
+        <h1 className="text-[1.15em] font-bold tracking-tight uppercase break-words">
+          {issuer.name}
+        </h1>
         {issuer.legalName && issuer.legalName !== issuer.name && (
           <p className="text-[0.9em] break-words">{issuer.legalName}</p>
         )}
-        {issuer.address && <p className="whitespace-pre-wrap break-words text-[0.9em]">{issuer.address}</p>}
+        {issuer.address && (
+          <p className="whitespace-pre-wrap break-words text-[0.9em]">
+            {issuer.address}
+          </p>
+        )}
         {issuer.phone && <p className="text-[0.9em]">Ph: {issuer.phone}</p>}
-        {issuer.email && <p className="break-all text-[0.9em]">{issuer.email}</p>}
-        {issuer.gstin && <p className="text-[0.9em] font-semibold">GSTIN: {issuer.gstin}</p>}
+        {issuer.email && (
+          <p className="break-all text-[0.9em]">{issuer.email}</p>
+        )}
+        {issuer.gstin && (
+          <p className="text-[0.9em] font-semibold">GSTIN: {issuer.gstin}</p>
+        )}
       </header>
 
       <div className="border-b border-dashed border-black py-1.5 text-center font-bold tracking-wide">
@@ -52,11 +74,15 @@ export function ThermalReceipt({ invoice, format, preferences, currencyDisplay =
         </div>
         <div className="flex justify-between gap-2">
           <dt>Date</dt>
-          <dd className="text-right">{formatReceiptDateTime(invoice.issuedAt, issuer.timezone)}</dd>
+          <dd className="text-right">
+            {formatReceiptDateTime(invoice.issuedAt, issuer.timezone)}
+          </dd>
         </div>
         <div className="flex justify-between gap-2">
           <dt>Order</dt>
-          <dd className="text-right">{order.number} ({orderTypeLabels[order.type]})</dd>
+          <dd className="text-right">
+            {order.number} ({orderTypeLabels[order.type]})
+          </dd>
         </div>
         <div className="flex justify-between gap-2">
           <dt>Cashier</dt>
@@ -66,13 +92,17 @@ export function ThermalReceipt({ invoice, format, preferences, currencyDisplay =
           <div className="pt-0.5">
             <dt className="sr-only">Customer</dt>
             <dd className="break-words">
-              Customer: {[customer.name, customer.phone].filter(Boolean).join(" · ")}
+              Customer:{" "}
+              {[customer.name, customer.phone].filter(Boolean).join(" · ")}
             </dd>
           </div>
         )}
       </dl>
 
-      <section aria-label="Ordered items" className="border-b border-dashed border-black py-2">
+      <section
+        aria-label="Ordered items"
+        className="border-b border-dashed border-black py-2"
+      >
         {!compact && (
           <div className="mb-1 flex justify-between gap-2 border-b border-black pb-1 text-[0.9em] font-bold">
             <span className="min-w-0 flex-1">Item</span>
@@ -82,36 +112,56 @@ export function ThermalReceipt({ invoice, format, preferences, currencyDisplay =
         )}
         <ul className="space-y-1.5">
           {bill.lines.map((line) => {
-            const label = line.itemName + (line.variantName ? " (" + line.variantName + ")" : "");
+            const label =
+              line.itemName +
+              (line.variantName ? " (" + line.variantName + ")" : "");
             return (
               <li key={line.orderItemId} className="break-inside-avoid">
                 {compact ? (
                   <div>
                     <p className="break-words font-medium">{label}</p>
                     <div className="flex justify-between gap-2 text-[0.92em]">
-                      <span>{line.quantity} × {money(line.unitPricePaise)}</span>
-                      <span className="font-medium whitespace-nowrap">{money(line.sellingPaise)}</span>
+                      <span>
+                        {line.quantity} × {money(line.unitPricePaise)}
+                      </span>
+                      <span className="font-medium whitespace-nowrap">
+                        {money(line.sellingPaise)}
+                      </span>
                     </div>
                   </div>
                 ) : (
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <span className="min-w-0 flex-1 break-words font-medium">{label}</span>
-                      <span className="w-8 shrink-0 text-right">{line.quantity}</span>
-                      <span className="w-20 shrink-0 text-right whitespace-nowrap font-medium">{money(line.sellingPaise)}</span>
+                      <span className="min-w-0 flex-1 break-words font-medium">
+                        {label}
+                      </span>
+                      <span className="w-8 shrink-0 text-right">
+                        {line.quantity}
+                      </span>
+                      <span className="w-20 shrink-0 text-right whitespace-nowrap font-medium">
+                        {money(line.sellingPaise)}
+                      </span>
                     </div>
                     <p className="text-[0.85em]">
                       @{money(line.unitPricePaise)}
-                      {line.taxRateBps > 0 ? ` · GST ${line.taxRateBps / 100}%${line.taxInclusive ? " incl." : ""}` : ""}
-                      {line.discountPaise > 0 ? ` · Disc -${money(line.discountPaise)}` : ""}
+                      {line.taxRateBps > 0
+                        ? ` · GST ${line.taxRateBps / 100}%${line.taxInclusive ? " incl." : ""}`
+                        : ""}
+                      {line.discountPaise > 0
+                        ? ` · Disc -${money(line.discountPaise)}`
+                        : ""}
                     </p>
                   </div>
                 )}
                 {compact && (line.taxRateBps > 0 || line.discountPaise > 0) && (
                   <p className="text-[0.84em]">
-                    {line.taxRateBps > 0 ? `GST ${line.taxRateBps / 100}%${line.taxInclusive ? " incl." : ""}` : ""}
+                    {line.taxRateBps > 0
+                      ? `GST ${line.taxRateBps / 100}%${line.taxInclusive ? " incl." : ""}`
+                      : ""}
                     {line.taxRateBps > 0 && line.discountPaise > 0 ? " · " : ""}
-                    {line.discountPaise > 0 ? `Disc -${money(line.discountPaise)}` : ""}
+                    {line.discountPaise > 0
+                      ? `Disc -${money(line.discountPaise)}`
+                      : ""}
                   </p>
                 )}
               </li>
@@ -123,18 +173,24 @@ export function ThermalReceipt({ invoice, format, preferences, currencyDisplay =
       <dl className="space-y-0.5 border-b border-dashed border-black py-2 text-[0.95em]">
         <div className="flex justify-between gap-2">
           <dt>Merchandise subtotal</dt>
-          <dd className="whitespace-nowrap">{money(totals.merchandiseSubtotalPaise)}</dd>
+          <dd className="whitespace-nowrap">
+            {money(totals.merchandiseSubtotalPaise)}
+          </dd>
         </div>
         {totals.discountPaise > 0 && (
           <div className="flex justify-between gap-2">
             <dt>Discount</dt>
-            <dd className="whitespace-nowrap">{money(-totals.discountPaise)}</dd>
+            <dd className="whitespace-nowrap">
+              {money(-totals.discountPaise)}
+            </dd>
           </div>
         )}
         {totals.packagingPaise > 0 && (
           <div className="flex justify-between gap-2">
             <dt>Packaging charge</dt>
-            <dd className="whitespace-nowrap">{money(totals.packagingPaise)}</dd>
+            <dd className="whitespace-nowrap">
+              {money(totals.packagingPaise)}
+            </dd>
           </div>
         )}
         {totals.deliveryPaise > 0 && (
@@ -168,13 +224,17 @@ export function ThermalReceipt({ invoice, format, preferences, currencyDisplay =
         {totals.includedTaxPaise > 0 && (
           <div className="flex justify-between gap-2 text-[0.9em]">
             <dt>Tax incl. in prices</dt>
-            <dd className="whitespace-nowrap">{money(totals.includedTaxPaise)}</dd>
+            <dd className="whitespace-nowrap">
+              {money(totals.includedTaxPaise)}
+            </dd>
           </div>
         )}
         {totals.additionalTaxPaise > 0 && totals.includedTaxPaise > 0 && (
           <div className="flex justify-between gap-2 text-[0.9em]">
             <dt>Tax added</dt>
-            <dd className="whitespace-nowrap">{money(totals.additionalTaxPaise)}</dd>
+            <dd className="whitespace-nowrap">
+              {money(totals.additionalTaxPaise)}
+            </dd>
           </div>
         )}
         {totals.roundOffPaise !== 0 && (
@@ -187,10 +247,15 @@ export function ThermalReceipt({ invoice, format, preferences, currencyDisplay =
 
       <div className="flex justify-between gap-2 border-b-2 border-black py-2 text-[1.15em] font-bold">
         <span>TOTAL PAYABLE</span>
-        <span className="whitespace-nowrap">{money(totals.grandTotalPaise)}</span>
+        <span className="whitespace-nowrap">
+          {money(totals.grandTotalPaise)}
+        </span>
       </div>
 
-      <section aria-label="Payment details" className="space-y-1 border-b border-dashed border-black py-2 text-[0.92em]">
+      <section
+        aria-label="Payment details"
+        className="space-y-1 border-b border-dashed border-black py-2 text-[0.92em]"
+      >
         <p className="font-bold uppercase">Payment details</p>
         {invoice.payments.length === 0 ? (
           <p>Settled (Zero-value bill)</p>
@@ -200,17 +265,23 @@ export function ThermalReceipt({ invoice, format, preferences, currencyDisplay =
               <li key={payment.id}>
                 <div className="flex justify-between gap-2">
                   <span>{paymentLabels[payment.method]}</span>
-                  <span className="whitespace-nowrap">{money(payment.amountPaise)}</span>
+                  <span className="whitespace-nowrap">
+                    {money(payment.amountPaise)}
+                  </span>
                 </div>
                 {payment.cashTenderedPaise !== null && (
                   <>
                     <div className="flex justify-between gap-2 text-[0.9em]">
                       <span>Cash received</span>
-                      <span className="whitespace-nowrap">{money(payment.cashTenderedPaise)}</span>
+                      <span className="whitespace-nowrap">
+                        {money(payment.cashTenderedPaise)}
+                      </span>
                     </div>
                     <div className="flex justify-between gap-2 text-[0.9em]">
                       <span>Change returned</span>
-                      <span className="whitespace-nowrap">{money(payment.changePaise ?? 0)}</span>
+                      <span className="whitespace-nowrap">
+                        {money(payment.changePaise ?? 0)}
+                      </span>
                     </div>
                   </>
                 )}
@@ -221,7 +292,9 @@ export function ThermalReceipt({ invoice, format, preferences, currencyDisplay =
         {invoice.payments.length > 1 && (
           <div className="flex justify-between gap-2 border-t border-dotted border-black pt-1 font-semibold">
             <span>Total paid</span>
-            <span className="whitespace-nowrap">{money(totals.grandTotalPaise)}</span>
+            <span className="whitespace-nowrap">
+              {money(totals.grandTotalPaise)}
+            </span>
           </div>
         )}
       </section>

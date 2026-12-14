@@ -1,11 +1,21 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { layoutSpring, motionDurations, snappySpring, successSpring } from "../../lib/motion";
+import {
+  layoutSpring,
+  motionDurations,
+  snappySpring,
+  successSpring,
+} from "../../lib/motion";
 import { createCart } from "../../lib/orders/cart";
-import { merchandiseSubtotal, type OrderDetails, type OrderSnapshot } from "../../lib/orders/model";
+import {
+  merchandiseSubtotal,
+  type OrderDetails,
+  type OrderSnapshot,
+} from "../../lib/orders/model";
 
-const id = (n: number) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
+const id = (n: number) =>
+  "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
 
 const sampleSnapshot = (n: number, pricePaise: number): OrderSnapshot => ({
   menuItemId: id(n),
@@ -47,12 +57,16 @@ describe("motion conventions and POS cart responsiveness", () => {
     expect(cart.getState().lines).toHaveLength(2);
     expect(cart.getState().lines[0].quantity).toBe(10);
     expect(cart.getState().lines[1].quantity).toBe(6);
-    expect(merchandiseSubtotal(cart.getState().lines)).toBe(10 * 25_000 + 6 * 5_000);
+    expect(merchandiseSubtotal(cart.getState().lines)).toBe(
+      10 * 25_000 + 6 * 5_000,
+    );
 
     const paneerKey = cart.getState().lines[0].key;
     cart.getState().quantity(paneerKey, 4);
     expect(cart.getState().lines[0].quantity).toBe(4);
-    expect(merchandiseSubtotal(cart.getState().lines)).toBe(4 * 25_000 + 6 * 5_000);
+    expect(merchandiseSubtotal(cart.getState().lines)).toBe(
+      4 * 25_000 + 6 * 5_000,
+    );
 
     cart.getState().quantity(paneerKey, 0);
     expect(cart.getState().lines).toHaveLength(1);
@@ -106,7 +120,10 @@ describe("motion conventions and POS cart responsiveness", () => {
   });
 
   it("defines reduced-motion and print animation safety rules in globals.css", () => {
-    const css = readFileSync(path.resolve(process.cwd(), "app/globals.css"), "utf8");
+    const css = readFileSync(
+      path.resolve(process.cwd(), "app/globals.css"),
+      "utf8",
+    );
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
     expect(css).toContain("animation: none !important;");

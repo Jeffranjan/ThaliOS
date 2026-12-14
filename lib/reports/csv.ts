@@ -20,15 +20,26 @@ type CsvCell = string | number | { paise: number };
 export const csvInr = (paise: number): CsvCell => ({ paise });
 
 export function buildCsv(headers: string[], rows: CsvCell[][]): string {
-  const encodeRow = (cells: CsvCell[]) => cells.map((cell) => {
-    if (typeof cell === "number") return String(cell);
-    if (typeof cell === "object") return formatCsvInr(cell.paise);
-    return sanitizeCsvText(cell);
-  }).join(",");
-  return "\uFEFF" + [encodeRow(headers), ...rows.map(encodeRow)].join("\r\n") + "\r\n";
+  const encodeRow = (cells: CsvCell[]) =>
+    cells
+      .map((cell) => {
+        if (typeof cell === "number") return String(cell);
+        if (typeof cell === "object") return formatCsvInr(cell.paise);
+        return sanitizeCsvText(cell);
+      })
+      .join(",");
+  return (
+    "\uFEFF" +
+    [encodeRow(headers), ...rows.map(encodeRow)].join("\r\n") +
+    "\r\n"
+  );
 }
 
-export function csvFilename(reportType: string, startDate: string, endDate: string): string {
+export function csvFilename(
+  reportType: string,
+  startDate: string,
+  endDate: string,
+): string {
   const names: Record<string, string> = {
     daily: "daily-sales",
     items: "item-sales",

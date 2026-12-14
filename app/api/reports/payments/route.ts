@@ -4,5 +4,6 @@ import { getPaymentReport } from "@/lib/reports/service";
 
 export function GET(request: Request) {
   return staffResponse("get payment report", "admin", async () =>
-    getPaymentReport(requestQuery(request, paymentReportQuerySchema)));
+    getPaymentReport(requestQuery(request, paymentReportQuerySchema)),
+  );
 }

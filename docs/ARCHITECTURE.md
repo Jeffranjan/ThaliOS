@@ -2,21 +2,21 @@
 
 ThaliOS is a single-outlet modular monolith using the Next.js App Router. Repository directories remain at the root to preserve the existing scaffold.
 
-| Directory                                                  | Responsibility                                                               |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `app/(auth)`, `app/(workspace)`                            | App Router screens and protected workspace routes                            |
-| `app/api`                                                  | Explicit HTTP endpoints                                                      |
-| `components/ui`, `components/shared`, `components/layouts` | shadcn primitives, shared presentation, theme toggle, and workspace shell    |
-| `components/providers`                                     | `next-themes` provider, Motion `MotionConfig`, TanStack Query, and Sonner    |
-| `lib/auth`, `lib/env`, `lib/api`, `lib/motion.ts`          | Staff access, environment validation, HTTP contracts, and motion tokens      |
-| `lib/supabase`, `drizzle`, `db/schema`                     | SSR clients, pooled server access and typed table mappings                   |
-| `lib/menu`, `components/menu`                              | Menu validation, queries, audited mutations and Admin presentation           |
-| `lib/orders`, `components/orders`                          | POS cart, order history, transactional order services and snapshot contracts |
+| Directory                                                  | Responsibility                                                                |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `app/(auth)`, `app/(workspace)`                            | App Router screens and protected workspace routes                             |
+| `app/api`                                                  | Explicit HTTP endpoints                                                       |
+| `components/ui`, `components/shared`, `components/layouts` | shadcn primitives, shared presentation, theme toggle, and workspace shell     |
+| `components/providers`                                     | `next-themes` provider, Motion `MotionConfig`, TanStack Query, and Sonner     |
+| `lib/auth`, `lib/env`, `lib/api`, `lib/motion.ts`          | Staff access, environment validation, HTTP contracts, and motion tokens       |
+| `lib/supabase`, `drizzle`, `db/schema`                     | SSR clients, pooled server access and typed table mappings                    |
+| `lib/menu`, `components/menu`                              | Menu validation, queries, audited mutations and Admin presentation            |
+| `lib/orders`, `components/orders`                          | POS cart, order history, transactional order services and snapshot contracts  |
 | `lib/billing`, `components/billing`                        | Deterministic billing engine, preview, settlement, payments, invoices & print |
 | `lib/reports`, `components/reports`                        | Admin dashboard, sales/item/category/payment/tax/cancellation reports & CSV   |
-| `lib/settings`, `lib/staff`, `components/settings`         | Restaurant configuration, staff provisioning/access, audit viewer & account  |
-| `supabase/migrations`                                      | Authoritative, reviewable Postgres DDL and access policies                   |
-| `tests`, `docs`                                            | Verification and operating conventions                                       |
+| `lib/settings`, `lib/staff`, `components/settings`         | Restaurant configuration, staff provisioning/access, audit viewer & account   |
+| `supabase/migrations`                                      | Authoritative, reviewable Postgres DDL and access policies                    |
+| `tests`, `docs`                                            | Verification and operating conventions                                        |
 
 ## Request and authorization boundaries
 

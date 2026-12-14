@@ -4,5 +4,6 @@ import { getTaxAndDiscountReport } from "@/lib/reports/service";
 
 export function GET(request: Request) {
   return staffResponse("get tax report", "admin", async () =>
-    getTaxAndDiscountReport(requestQuery(request, dateRangeQuerySchema)));
+    getTaxAndDiscountReport(requestQuery(request, dateRangeQuerySchema)),
+  );
 }

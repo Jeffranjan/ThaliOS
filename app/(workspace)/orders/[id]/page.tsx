@@ -1,4 +1,3 @@
-
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { OrderDetail } from "@/components/orders/order-detail";
@@ -15,5 +14,9 @@ async function Details({ params }: Pick<PageProps<"/orders/[id]">, "params">) {
 }
 
 export default function Page({ params }: PageProps<"/orders/[id]">) {
-  return <Suspense fallback={<p role="status">Loading order details…</p>}><Details params={params} /></Suspense>;
+  return (
+    <Suspense fallback={<p role="status">Loading order details…</p>}>
+      <Details params={params} />
+    </Suspense>
+  );
 }

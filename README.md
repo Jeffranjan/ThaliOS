@@ -34,13 +34,13 @@ pnpm dev
 
 Set the values in `.env.local` using the Supabase **Connect** panel. Next.js also loads an existing Git-ignored `.env` if the database URL was set there. Restart `pnpm dev` after environment changes or after running `pnpm build` (both share `.next` unless `THALIOS_E2E=1` is set).
 
-| Variable | Purpose |
-| --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase HTTPS project URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key, beginning with `sb_publishable_` |
-| `DATABASE_URL` | Server-only PostgreSQL transaction pooler URI, normally port `6543` |
-| `MIGRATION_DATABASE_URL` | Separate server-only session pooler or direct URI (port `5432`) for the migration operator |
-| `SUPABASE_SECRET_KEY` | Optional server-only secret key (`sb_secret_...` or `service_role`) required only for Admin staff creation in `/settings` |
+| Variable                               | Purpose                                                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Supabase HTTPS project URL                                                                                                |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key, beginning with `sb_publishable_`                                                                |
+| `DATABASE_URL`                         | Server-only PostgreSQL transaction pooler URI, normally port `6543`                                                       |
+| `MIGRATION_DATABASE_URL`               | Separate server-only session pooler or direct URI (port `5432`) for the migration operator                                |
+| `SUPABASE_SECRET_KEY`                  | Optional server-only secret key (`sb_secret_...` or `service_role`) required only for Admin staff creation in `/settings` |
 
 URL-encode special characters in database passwords. Keep actual values in ignored env files or your deployment’s secret store. Use TLS for hosted PostgreSQL. Never prefix `DATABASE_URL`, `MIGRATION_DATABASE_URL`, or `SUPABASE_SECRET_KEY` with `NEXT_PUBLIC_`.
 
@@ -105,7 +105,7 @@ pnpm start
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
    - `DATABASE_URL` (Supabase **Transaction pooler**, port `6543`; `drizzle/db.ts` already configures `prepare: false` and `ssl: "require"`)
-   - `SUPABASE_SECRET_KEY` *(optional server-only key; required if creating new staff accounts from `/settings`)*
+   - `SUPABASE_SECRET_KEY` _(optional server-only key; required if creating new staff accounts from `/settings`)_
 4. After Vercel assigns your production URL, set **Site URL** in **Supabase → Authentication → URL Configuration** to your production URL (ThaliOS uses password login at `/login` and has no `/auth/callback` route).
 5. Complete a controlled production smoke test (login/logout, Admin/Cashier RBAC, POS, checkout/settlement, physical 58mm/80mm/A4 receipt print test, settings, and Supabase backup verification).
 

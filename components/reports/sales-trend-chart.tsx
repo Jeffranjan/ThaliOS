@@ -11,20 +11,37 @@ const modeTitles: Record<BucketMode, string> = {
   month: "Monthly sales trend",
 };
 
-export function SalesTrendChart({ bucketMode, buckets }: { bucketMode: BucketMode; buckets: TrendBucket[] }) {
+export function SalesTrendChart({
+  bucketMode,
+  buckets,
+}: {
+  bucketMode: BucketMode;
+  buckets: TrendBucket[];
+}) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const maxSales = Math.max(0, ...buckets.map((bucket) => bucket.salesPaise));
-  const totalSales = buckets.reduce((sum, bucket) => sum + bucket.salesPaise, 0);
+  const totalSales = buckets.reduce(
+    (sum, bucket) => sum + bucket.salesPaise,
+    0,
+  );
   const active = buckets.find((bucket) => bucket.key === selectedKey) ?? null;
 
   return (
-    <section aria-label={modeTitles[bucketMode]} className="space-y-3 rounded-xl border bg-card p-4">
+    <section
+      aria-label={modeTitles[bucketMode]}
+      className="space-y-3 rounded-xl border bg-card p-4"
+    >
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="font-semibold">{modeTitles[bucketMode]}</h2>
-          <p className="text-xs text-muted-foreground">Finalized invoice totals by issuance time</p>
+          <p className="text-xs text-muted-foreground">
+            Finalized invoice totals by issuance time
+          </p>
         </div>
-        <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+        <p
+          className="text-xs text-muted-foreground tabular-nums"
+          aria-live="polite"
+        >
           {active
             ? `${active.label}: ${formatPrice(active.salesPaise)} (${active.orderCount} ${active.orderCount === 1 ? "order" : "orders"})`
             : `Peak bucket: ${formatPrice(maxSales)}`}
@@ -43,14 +60,27 @@ export function SalesTrendChart({ bucketMode, buckets }: { bucketMode: BucketMod
             aria-label="Sales buckets"
           >
             {buckets.map((bucket, index) => {
-              const heightPct = maxSales > 0 ? Math.max(bucket.salesPaise > 0 ? 4 : 0, Math.round((bucket.salesPaise / maxSales) * 100)) : 0;
-              const showLabel = buckets.length <= 12
-                || index === 0
-                || index === buckets.length - 1
-                || (bucketMode === "hour" ? index % 4 === 0 : index % Math.ceil(buckets.length / 8) === 0);
+              const heightPct =
+                maxSales > 0
+                  ? Math.max(
+                      bucket.salesPaise > 0 ? 4 : 0,
+                      Math.round((bucket.salesPaise / maxSales) * 100),
+                    )
+                  : 0;
+              const showLabel =
+                buckets.length <= 12 ||
+                index === 0 ||
+                index === buckets.length - 1 ||
+                (bucketMode === "hour"
+                  ? index % 4 === 0
+                  : index % Math.ceil(buckets.length / 8) === 0);
 
               return (
-                <div key={bucket.key} role="listitem" className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+                <div
+                  key={bucket.key}
+                  role="listitem"
+                  className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
+                >
                   <button
                     type="button"
                     aria-label={`${bucket.label}: ${formatPrice(bucket.salesPaise)}, ${bucket.orderCount} orders`}
@@ -64,7 +94,9 @@ export function SalesTrendChart({ bucketMode, buckets }: { bucketMode: BucketMod
                       className={
                         "block w-full max-w-8 rounded-t transition-[height,background-color] duration-200 ease-out " +
                         (bucket.salesPaise > 0
-                          ? selectedKey === bucket.key ? "bg-chart-1" : "bg-chart-1/80 hover:bg-chart-1"
+                          ? selectedKey === bucket.key
+                            ? "bg-chart-1"
+                            : "bg-chart-1/80 hover:bg-chart-1"
                           : "bg-muted/60")
                       }
                     />

@@ -31,17 +31,24 @@ export function resolvePrintFormat(
   defaultFormat: PrintFormat = "80mm",
 ): { format: PrintFormat; invalid: boolean } {
   const value = Array.isArray(raw) ? raw[0] : raw;
-  if (value === undefined || value === "") return { format: defaultFormat, invalid: false };
+  if (value === undefined || value === "")
+    return { format: defaultFormat, invalid: false };
   const parsed = printFormatSchema.safeParse(value.trim().toLowerCase());
   if (!parsed.success) return { format: defaultFormat, invalid: true };
   return { format: parsed.data, invalid: false };
 }
 
-export function invoiceDocumentTitle(taxMode: BillPolicy["issuer"]["taxMode"], gstin: string | null) {
+export function invoiceDocumentTitle(
+  taxMode: BillPolicy["issuer"]["taxMode"],
+  gstin: string | null,
+) {
   return taxMode !== "UNREGISTERED" && gstin ? "TAX INVOICE" : "RECEIPT";
 }
 
-export function formatInvoiceMoney(paise: number, display: CurrencyDisplay = "symbol") {
+export function formatInvoiceMoney(
+  paise: number,
+  display: CurrencyDisplay = "symbol",
+) {
   const formatted = new Intl.NumberFormat("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,

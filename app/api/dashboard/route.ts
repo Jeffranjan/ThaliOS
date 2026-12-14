@@ -4,5 +4,6 @@ import { getDashboardData } from "@/lib/reports/service";
 
 export function GET(request: Request) {
   return staffResponse("get dashboard", "admin", async () =>
-    getDashboardData(requestQuery(request, dateRangeQuerySchema)));
+    getDashboardData(requestQuery(request, dateRangeQuerySchema)),
+  );
 }

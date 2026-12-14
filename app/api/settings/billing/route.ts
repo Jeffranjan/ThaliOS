@@ -4,5 +4,9 @@ import { updateBillingSettings } from "@/lib/settings/service";
 
 export function PATCH(request: Request) {
   return staffResponse("update billing settings", "admin", async (actor) =>
-    updateBillingSettings(actor.id, await requestBody(request, billingSettingsInput)));
+    updateBillingSettings(
+      actor.id,
+      await requestBody(request, billingSettingsInput),
+    ),
+  );
 }

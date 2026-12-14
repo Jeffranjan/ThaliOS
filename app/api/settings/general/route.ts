@@ -4,5 +4,9 @@ import { updateGeneralSettings } from "@/lib/settings/service";
 
 export function PATCH(request: Request) {
   return staffResponse("update general settings", "admin", async (actor) =>
-    updateGeneralSettings(actor.id, await requestBody(request, generalSettingsInput)));
+    updateGeneralSettings(
+      actor.id,
+      await requestBody(request, generalSettingsInput),
+    ),
+  );
 }

@@ -163,7 +163,8 @@
 @keyframes thali-enter {
   from {
     opacity: var(--thali-enter-opacity, 1);
-    transform: translate3d(var(--thali-enter-x, 0), var(--thali-enter-y, 0), 0) scale(var(--thali-enter-scale, 1));
+    transform: translate3d(var(--thali-enter-x, 0), var(--thali-enter-y, 0), 0)
+      scale(var(--thali-enter-scale, 1));
   }
   to {
     opacity: 1;
@@ -178,7 +179,8 @@
   }
   to {
     opacity: var(--thali-exit-opacity, 1);
-    transform: translate3d(var(--thali-exit-x, 0), var(--thali-exit-y, 0), 0) scale(var(--thali-exit-scale, 1));
+    transform: translate3d(var(--thali-exit-x, 0), var(--thali-exit-y, 0), 0)
+      scale(var(--thali-exit-scale, 1));
   }
 }
 
@@ -255,9 +257,15 @@
 }
 
 @layer base {
-  * { @apply border-border; }
-  body { @apply bg-background font-sans text-foreground; }
-  :focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
   .dark * {
     scrollbar-color: #4a443e #1c1a18;
     scrollbar-width: thin;
@@ -274,7 +282,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -287,7 +297,9 @@
   .dark {
     color-scheme: light !important;
   }
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation: none !important;
     transition: none !important;
   }

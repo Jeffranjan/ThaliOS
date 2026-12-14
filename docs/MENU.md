@@ -4,11 +4,11 @@ Use the Admin-only `/menu` workspace for categories, items and portions. The [PO
 
 ## Database
 
-| Table | Relationship and integrity |
-| --- | --- |
-| `categories` | UUID records with trim and non-negative order checks, case-insensitive unique active names, and nullable archival timestamps |
-| `menu_items` | An item belongs to one category through a restricted foreign key. Codes are globally unique and normalized to uppercase. Dietary and pricing values are database enums. |
-| `menu_item_variants` | A portion belongs to one item through a restricted foreign key. Active portion names are unique per item, case-insensitively. |
+| Table                | Relationship and integrity                                                                                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `categories`         | UUID records with trim and non-negative order checks, case-insensitive unique active names, and nullable archival timestamps                                            |
+| `menu_items`         | An item belongs to one category through a restricted foreign key. Codes are globally unique and normalized to uppercase. Dietary and pricing values are database enums. |
+| `menu_item_variants` | A portion belongs to one item through a restricted foreign key. Active portion names are unique per item, case-insensitively.                                           |
 
 The additive migration `20261214120000_menu_management.sql` supplies constraints, display and availability indexes, trigram search indexes, timestamp triggers, RLS and explicit client grant revocation. The service checks staff roles before querying via the privileged backend connection. The migration uses the `pg_trgm` extension in `extensions`.
 
@@ -27,16 +27,16 @@ Item creation and edits save the parent, portions and audit entries in a transac
 
 Responses follow the shared `{ success, data }` or `{ success, error: { code, message } }` envelope. Guest calls return 401. Disabled users and unauthorized Cashiers receive 403.
 
-| Endpoint | Methods | Role |
-| --- | --- | --- |
-| `/api/menu/categories` | GET list, POST create | Admin |
-| `/api/menu/categories/[id]` | GET details, PATCH edit | Admin |
-| `/api/menu/categories/[id]/archive`, `/restore` | PATCH status; use `{ "confirmActiveItems": true }` for a category containing active items | Admin |
-| `/api/menu/items` | GET list, POST create | Admin |
-| `/api/menu/items/[id]` | GET details, PATCH edit | Admin |
-| `/api/menu/items/[id]/availability` | PATCH `{ "isAvailable": true }` | Admin |
-| `/api/menu/items/[id]/archive`, `/restore` | PATCH status | Admin |
-| `/api/menu/catalog` | GET sellable categories, items and available portions | Admin, Cashier |
+| Endpoint                                        | Methods                                                                                   | Role           |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------- |
+| `/api/menu/categories`                          | GET list, POST create                                                                     | Admin          |
+| `/api/menu/categories/[id]`                     | GET details, PATCH edit                                                                   | Admin          |
+| `/api/menu/categories/[id]/archive`, `/restore` | PATCH status; use `{ "confirmActiveItems": true }` for a category containing active items | Admin          |
+| `/api/menu/items`                               | GET list, POST create                                                                     | Admin          |
+| `/api/menu/items/[id]`                          | GET details, PATCH edit                                                                   | Admin          |
+| `/api/menu/items/[id]/availability`             | PATCH `{ "isAvailable": true }`                                                           | Admin          |
+| `/api/menu/items/[id]/archive`, `/restore`      | PATCH status                                                                              | Admin          |
+| `/api/menu/catalog`                             | GET sellable categories, items and available portions                                     | Admin, Cashier |
 
 Lists return `{ rows, page, pageSize, total }`. Use `search`, `archived=active|archived|all`, `page`, `pageSize` (maximum 100), `sortBy` and `sortOrder=asc|desc`. Item lists also support `categoryId`, `dietaryType` and `availability=all|available|unavailable`. Category sorts are `display` and `name`; items additionally support `code` and `updated`. The displayed price range includes active portions, even temporarily unavailable ones. The catalog includes only sellable data.
 

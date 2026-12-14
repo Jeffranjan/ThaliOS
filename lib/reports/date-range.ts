@@ -27,7 +27,9 @@ export const datePresetLabels: Record<DatePreset, string> = {
 export const bucketModes = ["hour", "day", "month"] as const;
 export type BucketMode = (typeof bucketModes)[number];
 
-export const isoDateSchema = z.iso.date().refine((value) => !value.startsWith("0000-"), "Enter a valid date.");
+export const isoDateSchema = z.iso
+  .date()
+  .refine((value) => !value.startsWith("0000-"), "Enter a valid date.");
 
 export function businessToday(timeZone: string, now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -49,7 +51,10 @@ export function addDays(dateStr: string, delta: number): string {
   return utc.toISOString().slice(0, 10);
 }
 
-export function daysBetweenInclusive(startDate: string, endDate: string): number {
+export function daysBetweenInclusive(
+  startDate: string,
+  endDate: string,
+): number {
   const [sy, sm, sd] = startDate.split("-").map(Number);
   const [ey, em, ed] = endDate.split("-").map(Number);
   const startMs = Date.UTC(sy, sm - 1, sd);
@@ -57,18 +62,27 @@ export function daysBetweenInclusive(startDate: string, endDate: string): number
   return Math.floor((endMs - startMs) / 86_400_000) + 1;
 }
 
-export function presetRange(preset: Exclude<DatePreset, "custom">, timeZone: string, now = new Date()): { startDate: string; endDate: string } {
+export function presetRange(
+  preset: Exclude<DatePreset, "custom">,
+  timeZone: string,
+  now = new Date(),
+): { startDate: string; endDate: string } {
   const today = businessToday(timeZone, now);
   if (preset === "today") return { startDate: today, endDate: today };
   if (preset === "yesterday") {
     const y = addDays(today, -1);
     return { startDate: y, endDate: y };
   }
-  if (preset === "last7") return { startDate: addDays(today, -6), endDate: today };
-  if (preset === "last30") return { startDate: addDays(today, -29), endDate: today };
+  if (preset === "last7")
+    return { startDate: addDays(today, -6), endDate: today };
+  if (preset === "last30")
+    return { startDate: addDays(today, -29), endDate: today };
   const [year, month] = today.split("-").map(Number);
   if (preset === "thisMonth") {
-    return { startDate: `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-01`, endDate: today };
+    return {
+      startDate: `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-01`,
+      endDate: today,
+    };
   }
   // lastMonth
   const prevMonthDate = new Date(Date.UTC(year, month - 2, 1));
@@ -79,26 +93,42 @@ export function presetRange(preset: Exclude<DatePreset, "custom">, timeZone: str
   };
 }
 
-export function previousEquivalentRange(startDate: string, endDate: string): { startDate: string; endDate: string } {
+export function previousEquivalentRange(
+  startDate: string,
+  endDate: string,
+): { startDate: string; endDate: string } {
   const span = daysBetweenInclusive(startDate, endDate);
   const prevEnd = addDays(startDate, -1);
   const prevStart = addDays(prevEnd, -(span - 1));
   return { startDate: prevStart, endDate: prevEnd };
 }
 
-export function resolveBucketMode(startDate: string, endDate: string): BucketMode {
+export function resolveBucketMode(
+  startDate: string,
+  endDate: string,
+): BucketMode {
   const span = daysBetweenInclusive(startDate, endDate);
   if (span === 1) return "hour";
   if (span <= 62) return "day";
   return "month";
 }
 
-export function generateTrendBuckets(startDate: string, endDate: string): Array<{ key: string; label: string }> {
+export function generateTrendBuckets(
+  startDate: string,
+  endDate: string,
+): Array<{ key: string; label: string }> {
   const mode = resolveBucketMode(startDate, endDate);
   if (mode === "hour") {
     return Array.from({ length: 24 }, (_, hour) => {
       const hh = String(hour).padStart(2, "0");
-      const label = hour === 0 ? "12 AM" : hour < 12 ? `${hour} AM` : hour === 12 ? "12 PM" : `${hour - 12} PM`;
+      const label =
+        hour === 0
+          ? "12 AM"
+          : hour < 12
+            ? `${hour} AM`
+            : hour === 12
+              ? "12 PM"
+              : `${hour - 12} PM`;
       return { key: hh, label };
     });
   }
@@ -107,8 +137,11 @@ export function generateTrendBuckets(startDate: string, endDate: string): Array<
     return Array.from({ length: span }, (_, idx) => {
       const key = addDays(startDate, idx);
       const [y, m, d] = key.split("-").map(Number);
-      const label = new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" })
-        .format(new Date(Date.UTC(y, m - 1, d)));
+      const label = new Intl.DateTimeFormat("en-IN", {
+        day: "2-digit",
+        month: "short",
+        timeZone: "UTC",
+      }).format(new Date(Date.UTC(y, m - 1, d)));
       return { key, label };
     });
   }
@@ -117,10 +150,15 @@ export function generateTrendBuckets(startDate: string, endDate: string): Array<
   const startMonth = startDate.slice(0, 7);
   const endMonth = endDate.slice(0, 7);
   let [y, m] = startMonth.split("-").map(Number);
-  while (`${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}` <= endMonth) {
+  while (
+    `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}` <= endMonth
+  ) {
     const key = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}`;
-    const label = new Intl.DateTimeFormat("en-IN", { month: "short", year: "2-digit", timeZone: "UTC" })
-      .format(new Date(Date.UTC(y, m - 1, 1)));
+    const label = new Intl.DateTimeFormat("en-IN", {
+      month: "short",
+      year: "2-digit",
+      timeZone: "UTC",
+    }).format(new Date(Date.UTC(y, m - 1, 1)));
     buckets.push({ key, label });
     m += 1;
     if (m > 12) {
@@ -131,12 +169,18 @@ export function generateTrendBuckets(startDate: string, endDate: string): Array<
   return buckets;
 }
 
-export function validateDateBounds(startDate: string, endDate: string): boolean {
+export function validateDateBounds(
+  startDate: string,
+  endDate: string,
+): boolean {
   if (startDate > endDate) return false;
   return daysBetweenInclusive(startDate, endDate) <= maxReportDays;
 }
 
 export function formatShortBusinessDate(dateStr: string): string {
   const [y, m, d] = dateStr.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y, m - 1, d)));
 }

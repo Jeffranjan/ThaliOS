@@ -2,55 +2,73 @@ import { paymentMethods, type InvoiceDetail } from "../billing/model";
 import { orderTypes } from "../orders/model";
 import { generateTrendBuckets, resolveBucketMode } from "./date-range";
 import type {
-  CategorySalesRow, ItemSalesRow, OrderTypeBreakdownRow, PaymentBreakdownRow,
-  SalesOverviewMetrics, TaxRateBreakdownRow, TrendBucket,
+  CategorySalesRow,
+  ItemSalesRow,
+  OrderTypeBreakdownRow,
+  PaymentBreakdownRow,
+  SalesOverviewMetrics,
+  TaxRateBreakdownRow,
+  TrendBucket,
 } from "./model";
 
 export function toSafeInt(value: unknown, field = "metric"): number {
   if (typeof value === "number") {
-    if (!Number.isSafeInteger(value)) throw new Error(`Metric ${field} exceeded safe integer bounds.`);
+    if (!Number.isSafeInteger(value))
+      throw new Error(`Metric ${field} exceeded safe integer bounds.`);
     return value;
   }
   if (typeof value === "bigint") {
     const num = Number(value);
-    if (!Number.isSafeInteger(num)) throw new Error(`Metric ${field} exceeded safe integer bounds.`);
+    if (!Number.isSafeInteger(num))
+      throw new Error(`Metric ${field} exceeded safe integer bounds.`);
     return num;
   }
   if (typeof value === "string" && /^-?\d+$/.test(value.trim())) {
     const num = Number(value.trim());
-    if (!Number.isSafeInteger(num)) throw new Error(`Metric ${field} exceeded safe integer bounds.`);
+    if (!Number.isSafeInteger(num))
+      throw new Error(`Metric ${field} exceeded safe integer bounds.`);
     return num;
   }
   if (value === null || value === undefined) return 0;
   throw new Error(`Invalid numeric aggregate for ${field}.`);
 }
 
-export function computeAverageBill(totalSalesPaise: number, completedOrders: number): number {
+export function computeAverageBill(
+  totalSalesPaise: number,
+  completedOrders: number,
+): number {
   if (completedOrders <= 0) return 0;
   return Math.round(totalSalesPaise / completedOrders);
 }
 
 export function shareBps(part: number, whole: number): number {
   if (whole <= 0 || part <= 0) return 0;
-  return Number((BigInt(part) * BigInt(10_000) + BigInt(whole) / BigInt(2)) / BigInt(whole));
+  return Number(
+    (BigInt(part) * BigInt(10_000) + BigInt(whole) / BigInt(2)) / BigInt(whole),
+  );
 }
 
 export function buildSalesTrend(
   startDate: string,
   endDate: string,
   rows: Array<{ key: string; salesPaise: number; orderCount: number }>,
-): { bucketMode: ReturnType<typeof resolveBucketMode>; buckets: TrendBucket[] } {
+): {
+  bucketMode: ReturnType<typeof resolveBucketMode>;
+  buckets: TrendBucket[];
+} {
   const bucketMode = resolveBucketMode(startDate, endDate);
   const byKey = new Map(rows.map((row) => [row.key, row]));
-  const buckets = generateTrendBuckets(startDate, endDate).map(({ key, label }) => {
-    const hit = byKey.get(key);
-    return {
-      key,
-      label,
-      salesPaise: hit?.salesPaise ?? 0,
-      orderCount: hit?.orderCount ?? 0,
-    };
-  });
+  const buckets = generateTrendBuckets(startDate, endDate).map(
+    ({ key, label }) => {
+      const hit = byKey.get(key);
+      return {
+        key,
+        label,
+        salesPaise: hit?.salesPaise ?? 0,
+        orderCount: hit?.orderCount ?? 0,
+      };
+    },
+  );
   return { bucketMode, buckets };
 }
 
@@ -80,7 +98,11 @@ export function fillPaymentBreakdown(
 }
 
 export function fillOrderTypeBreakdown(
-  rows: Array<{ orderType: (typeof orderTypes)[number]; orderCount: number; salesPaise: number }>,
+  rows: Array<{
+    orderType: (typeof orderTypes)[number];
+    orderCount: number;
+    salesPaise: number;
+  }>,
 ): OrderTypeBreakdownRow[] {
   const byType = new Map(rows.map((row) => [row.orderType, row]));
   const totalOrders = rows.reduce((sum, row) => sum + row.orderCount, 0);
@@ -96,7 +118,11 @@ export function fillOrderTypeBreakdown(
   });
 }
 
-function localBusinessBucket(iso: string, timeZone: string, mode: "hour" | "day" | "month"): string {
+function localBusinessBucket(
+  iso: string,
+  timeZone: string,
+  mode: "hour" | "day" | "month",
+): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone,
     calendar: "gregory",
@@ -106,7 +132,8 @@ function localBusinessBucket(iso: string, timeZone: string, mode: "hour" | "day"
     hour: "2-digit",
     hour12: false,
   }).formatToParts(new Date(iso));
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "00";
+  const get = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "00";
   const hour = get("hour") === "24" ? "00" : get("hour");
   if (mode === "hour") return hour;
   const date = `${get("year")}-${get("month")}-${get("day")}`;
@@ -116,7 +143,12 @@ function localBusinessBucket(iso: string, timeZone: string, mode: "hour" | "day"
 /** Pure in-memory equivalent of the SQL aggregators, used to cross-verify financial invariants. */
 export function aggregateInvoicesForPeriod(
   invoices: InvoiceDetail[],
-  options: { startDate: string; endDate: string; timeZone: string; cancelledOrders?: Array<{ subtotalPaise: number }> },
+  options: {
+    startDate: string;
+    endDate: string;
+    timeZone: string;
+    cancelledOrders?: Array<{ subtotalPaise: number }>;
+  },
 ): {
   overview: SalesOverviewMetrics;
   trend: TrendBucket[];
@@ -131,10 +163,32 @@ export function aggregateInvoicesForPeriod(
   });
 
   const bucketMode = resolveBucketMode(options.startDate, options.endDate);
-  const trendMap = new Map<string, { salesPaise: number; orderCount: number }>();
-  const paymentMap = new Map<(typeof paymentMethods)[number], { amountPaise: number; recordCount: number; cashTenderedPaise: number; changePaise: number }>();
+  const trendMap = new Map<
+    string,
+    { salesPaise: number; orderCount: number }
+  >();
+  const paymentMap = new Map<
+    (typeof paymentMethods)[number],
+    {
+      amountPaise: number;
+      recordCount: number;
+      cashTenderedPaise: number;
+      changePaise: number;
+    }
+  >();
   const itemMap = new Map<string, ItemSalesRow>();
-  const categoryMap = new Map<string, { categoryId: string; categoryName: string; itemIds: Set<string>; quantitySold: number; taxablePaise: number; taxPaise: number; salesPaise: number }>();
+  const categoryMap = new Map<
+    string,
+    {
+      categoryId: string;
+      categoryName: string;
+      itemIds: Set<string>;
+      quantitySold: number;
+      taxablePaise: number;
+      taxPaise: number;
+      salesPaise: number;
+    }
+  >();
   const taxMap = new Map<string, TaxRateBreakdownRow>();
 
   let totalSalesPaise = 0;
@@ -152,7 +206,9 @@ export function aggregateInvoicesForPeriod(
   let roundOffPaise = 0;
   let collectionsPaise = 0;
 
-  const chronological = [...inRange].sort((a, b) => a.issuedAt.localeCompare(b.issuedAt) || a.id.localeCompare(b.id));
+  const chronological = [...inRange].sort(
+    (a, b) => a.issuedAt.localeCompare(b.issuedAt) || a.id.localeCompare(b.id),
+  );
 
   for (const invoice of chronological) {
     const t = invoice.snapshot.bill.totals;
@@ -169,7 +225,11 @@ export function aggregateInvoicesForPeriod(
     deliveryPaise += t.deliveryPaise;
     roundOffPaise += t.roundOffPaise;
 
-    const bucketKey = localBusinessBucket(invoice.issuedAt, options.timeZone, bucketMode);
+    const bucketKey = localBusinessBucket(
+      invoice.issuedAt,
+      options.timeZone,
+      bucketMode,
+    );
     const bucket = trendMap.get(bucketKey) ?? { salesPaise: 0, orderCount: 0 };
     bucket.salesPaise += invoice.grandTotalPaise;
     bucket.orderCount += 1;
@@ -177,7 +237,12 @@ export function aggregateInvoicesForPeriod(
 
     for (const payment of invoice.payments) {
       collectionsPaise += payment.amountPaise;
-      const current = paymentMap.get(payment.method) ?? { amountPaise: 0, recordCount: 0, cashTenderedPaise: 0, changePaise: 0 };
+      const current = paymentMap.get(payment.method) ?? {
+        amountPaise: 0,
+        recordCount: 0,
+        cashTenderedPaise: 0,
+        changePaise: 0,
+      };
       current.amountPaise += payment.amountPaise;
       current.recordCount += 1;
       current.cashTenderedPaise += payment.cashTenderedPaise ?? 0;
@@ -258,11 +323,17 @@ export function aggregateInvoicesForPeriod(
   }
 
   const cancelled = options.cancelledOrders ?? [];
-  const cancelledSubtotalPaise = cancelled.reduce((sum, order) => sum + order.subtotalPaise, 0);
+  const cancelledSubtotalPaise = cancelled.reduce(
+    (sum, order) => sum + order.subtotalPaise,
+    0,
+  );
   const completedOrders = inRange.length;
 
   const categoryRowsRaw = [...categoryMap.values()];
-  const totalCategorySales = categoryRowsRaw.reduce((sum, row) => sum + row.salesPaise, 0);
+  const totalCategorySales = categoryRowsRaw.reduce(
+    (sum, row) => sum + row.salesPaise,
+    0,
+  );
 
   return {
     overview: {
@@ -290,7 +361,9 @@ export function aggregateInvoicesForPeriod(
       options.endDate,
       [...trendMap.entries()].map(([key, v]) => ({ key, ...v })),
     ).buckets,
-    payments: fillPaymentBreakdown([...paymentMap.entries()].map(([method, v]) => ({ method, ...v }))),
+    payments: fillPaymentBreakdown(
+      [...paymentMap.entries()].map(([method, v]) => ({ method, ...v })),
+    ),
     items: [...itemMap.values()].sort((a, b) => b.salesPaise - a.salesPaise),
     categories: categoryRowsRaw.map((row) => ({
       categoryId: row.categoryId,
@@ -302,6 +375,8 @@ export function aggregateInvoicesForPeriod(
       salesPaise: row.salesPaise,
       percentageBps: shareBps(row.salesPaise, totalCategorySales),
     })),
-    taxes: [...taxMap.values()].sort((a, b) => a.taxMode.localeCompare(b.taxMode) || a.rateBps - b.rateBps),
+    taxes: [...taxMap.values()].sort(
+      (a, b) => a.taxMode.localeCompare(b.taxMode) || a.rateBps - b.rateBps,
+    ),
   };
 }

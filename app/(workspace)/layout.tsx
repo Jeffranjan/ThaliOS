@@ -15,7 +15,17 @@ async function AuthenticatedWorkspace({ children }: { children: ReactNode }) {
 
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<div className="mx-auto w-full max-w-6xl p-8" role="status" aria-label="Loading workspace"><Skeleton className="h-16 w-full" /></div>}>
+    <Suspense
+      fallback={
+        <div
+          className="mx-auto w-full max-w-6xl p-8"
+          role="status"
+          aria-label="Loading workspace"
+        >
+          <Skeleton className="h-16 w-full" />
+        </div>
+      }
+    >
       <AuthenticatedWorkspace>{children}</AuthenticatedWorkspace>
     </Suspense>
   );

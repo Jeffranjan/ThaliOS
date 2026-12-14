@@ -6,7 +6,9 @@ function hexToLuminance(hex: string): number {
   const clean = hex.replace("#", "");
   const [r, g, b] = [0, 2, 4].map((offset) => {
     const channel = parseInt(clean.slice(offset, offset + 2), 16) / 255;
-    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    return channel <= 0.03928
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
@@ -20,10 +22,22 @@ function contrastRatio(fg: string, bg: string): number {
 }
 
 describe("Warm Charcoal dark theme and token system", () => {
-  const css = readFileSync(path.resolve(process.cwd(), "app/globals.css"), "utf8");
-  const layout = readFileSync(path.resolve(process.cwd(), "app/layout.tsx"), "utf8");
-  const providers = readFileSync(path.resolve(process.cwd(), "components/providers/app-providers.tsx"), "utf8");
-  const sonner = readFileSync(path.resolve(process.cwd(), "components/ui/sonner.tsx"), "utf8");
+  const css = readFileSync(
+    path.resolve(process.cwd(), "app/globals.css"),
+    "utf8",
+  );
+  const layout = readFileSync(
+    path.resolve(process.cwd(), "app/layout.tsx"),
+    "utf8",
+  );
+  const providers = readFileSync(
+    path.resolve(process.cwd(), "components/providers/app-providers.tsx"),
+    "utf8",
+  );
+  const sonner = readFileSync(
+    path.resolve(process.cwd(), "components/ui/sonner.tsx"),
+    "utf8",
+  );
 
   it("preserves light theme tokens and defines Warm Charcoal dark tokens", () => {
     expect(css).toContain(":root {");
@@ -68,8 +82,20 @@ describe("Warm Charcoal dark theme and token system", () => {
     expect(css).toContain("background: #ffffff !important;");
     expect(css).toContain("color: #000000 !important;");
 
-    const thermal = readFileSync(path.resolve(process.cwd(), "components/billing/templates/thermal-receipt.tsx"), "utf8");
-    const a4 = readFileSync(path.resolve(process.cwd(), "components/billing/templates/a4-invoice.tsx"), "utf8");
+    const thermal = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "components/billing/templates/thermal-receipt.tsx",
+      ),
+      "utf8",
+    );
+    const a4 = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "components/billing/templates/a4-invoice.tsx",
+      ),
+      "utf8",
+    );
     expect(thermal).toContain("bg-white text-black");
     expect(a4).toContain("bg-white");
     expect(a4).toContain("text-black");

@@ -5,9 +5,19 @@ import { maxPaise, orderId } from "../orders/model";
 
 export const staffRoles = ["ADMIN", "CASHIER"] as const;
 
-const optionalText = (max: number) => z.string().trim().max(max).nullish().transform((value) => value || null);
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((value) => value || null);
 const phoneField = optionalText(40).refine(
-  (value) => value === null || (/^\+?[\d ().-]+$/.test(value) && value.replace(/\D/g, "").length >= 5 && value.replace(/\D/g, "").length <= 20),
+  (value) =>
+    value === null ||
+    (/^\+?[\d ().-]+$/.test(value) &&
+      value.replace(/\D/g, "").length >= 5 &&
+      value.replace(/\D/g, "").length <= 20),
   "Enter a valid phone number.",
 );
 const emailOptionalField = z.union([
@@ -21,61 +31,126 @@ const gstinRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][A-Z0-9]{3}$/;
 
 export const generalSettingsInput = z.strictObject({
   version: versionField.nullable(),
-  restaurantName: z.string().trim().min(1, "Restaurant display name is required.").max(150),
+  restaurantName: z
+    .string()
+    .trim()
+    .min(1, "Restaurant display name is required.")
+    .max(150),
   legalBusinessName: optionalText(300),
   address: optionalText(1000),
   phone: phoneField,
   email: emailOptionalField,
 });
 
-export const taxSettingsInput = z.strictObject({
-  version: versionField,
-  billingTaxMode: z.enum(taxModes),
-  gstin: optionalText(15).transform((value) => value ? value.toUpperCase() : null),
-  defaultTaxRateBps: rateField.nullable(),
-  defaultTaxInclusive: z.boolean(),
-  packagingTaxRateBps: rateField.nullable(),
-  packagingTaxInclusive: z.boolean().nullable(),
-  deliveryTaxRateBps: rateField.nullable(),
-  deliveryTaxInclusive: z.boolean().nullable(),
-}).superRefine((value, ctx) => {
-  if (value.gstin && !gstinRegex.test(value.gstin)) {
-    ctx.addIssue({ code: "custom", path: ["gstin"], message: "Enter a valid 15-character GSTIN (e.g. 29ABCDE1234F1Z5)." });
-  }
-  if (value.billingTaxMode === "UNREGISTERED" && value.gstin !== null) {
-    ctx.addIssue({ code: "custom", path: ["gstin"], message: "Clear GSTIN when tax mode is Unregistered." });
-  }
-  if (value.billingTaxMode === "UNREGISTERED") {
-    for (const field of ["defaultTaxRateBps", "packagingTaxRateBps", "deliveryTaxRateBps"] as const) {
-      if ((value[field] ?? 0) > 0) {
-        ctx.addIssue({ code: "custom", path: [field], message: "Use zero or leave the rate unset for unregistered billing." });
+export const taxSettingsInput = z
+  .strictObject({
+    version: versionField,
+    billingTaxMode: z.enum(taxModes),
+    gstin: optionalText(15).transform((value) =>
+      value ? value.toUpperCase() : null,
+    ),
+    defaultTaxRateBps: rateField.nullable(),
+    defaultTaxInclusive: z.boolean(),
+    packagingTaxRateBps: rateField.nullable(),
+    packagingTaxInclusive: z.boolean().nullable(),
+    deliveryTaxRateBps: rateField.nullable(),
+    deliveryTaxInclusive: z.boolean().nullable(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.gstin && !gstinRegex.test(value.gstin)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["gstin"],
+        message: "Enter a valid 15-character GSTIN (e.g. 29ABCDE1234F1Z5).",
+      });
+    }
+    if (value.billingTaxMode === "UNREGISTERED" && value.gstin !== null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["gstin"],
+        message: "Clear GSTIN when tax mode is Unregistered.",
+      });
+    }
+    if (value.billingTaxMode === "UNREGISTERED") {
+      for (const field of [
+        "defaultTaxRateBps",
+        "packagingTaxRateBps",
+        "deliveryTaxRateBps",
+      ] as const) {
+        if ((value[field] ?? 0) > 0) {
+          ctx.addIssue({
+            code: "custom",
+            path: [field],
+            message:
+              "Use zero or leave the rate unset for unregistered billing.",
+          });
+        }
       }
     }
-  }
-  if (value.billingTaxMode !== "UNREGISTERED" && !value.gstin) {
-    ctx.addIssue({ code: "custom", path: ["gstin"], message: "Enter a GSTIN for GST-registered billing." });
-  }
-  if ((value.packagingTaxRateBps === null) !== (value.packagingTaxInclusive === null)) {
-    ctx.addIssue({ code: "custom", path: ["packagingTaxRateBps"], message: "Set both packaging tax rate and inclusivity, or leave both unset." });
-  }
-  if ((value.deliveryTaxRateBps === null) !== (value.deliveryTaxInclusive === null)) {
-    ctx.addIssue({ code: "custom", path: ["deliveryTaxRateBps"], message: "Set both delivery tax rate and inclusivity, or leave both unset." });
-  }
-});
+    if (value.billingTaxMode !== "UNREGISTERED" && !value.gstin) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["gstin"],
+        message: "Enter a GSTIN for GST-registered billing.",
+      });
+    }
+    if (
+      (value.packagingTaxRateBps === null) !==
+      (value.packagingTaxInclusive === null)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["packagingTaxRateBps"],
+        message:
+          "Set both packaging tax rate and inclusivity, or leave both unset.",
+      });
+    }
+    if (
+      (value.deliveryTaxRateBps === null) !==
+      (value.deliveryTaxInclusive === null)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["deliveryTaxRateBps"],
+        message:
+          "Set both delivery tax rate and inclusivity, or leave both unset.",
+      });
+    }
+  });
 
-export const billingSettingsInput = z.strictObject({
-  version: versionField,
-  invoicePrefix: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,4}$/, "Use 1 to 4 letters or numbers."),
-  roundingMode: z.enum(["none", "nearest", "up", "down"]),
-  roundingIncrementPaise: z.int().min(1).max(maxPaise).nullable(),
-}).superRefine((value, ctx) => {
-  if (value.roundingMode === "none" && value.roundingIncrementPaise !== null) {
-    ctx.addIssue({ code: "custom", path: ["roundingIncrementPaise"], message: "Rounding increment must be empty when rounding is disabled." });
-  }
-  if (value.roundingMode !== "none" && value.roundingIncrementPaise === null) {
-    ctx.addIssue({ code: "custom", path: ["roundingIncrementPaise"], message: "Enter a rounding increment in paise (e.g. 100 for ₹1)." });
-  }
-});
+export const billingSettingsInput = z
+  .strictObject({
+    version: versionField,
+    invoicePrefix: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9]{1,4}$/, "Use 1 to 4 letters or numbers."),
+    roundingMode: z.enum(["none", "nearest", "up", "down"]),
+    roundingIncrementPaise: z.int().min(1).max(maxPaise).nullable(),
+  })
+  .superRefine((value, ctx) => {
+    if (
+      value.roundingMode === "none" &&
+      value.roundingIncrementPaise !== null
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["roundingIncrementPaise"],
+        message: "Rounding increment must be empty when rounding is disabled.",
+      });
+    }
+    if (
+      value.roundingMode !== "none" &&
+      value.roundingIncrementPaise === null
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["roundingIncrementPaise"],
+        message: "Enter a rounding increment in paise (e.g. 100 for ₹1).",
+      });
+    }
+  });
 
 export const receiptSettingsInput = z.strictObject({
   version: versionField,
@@ -84,21 +159,34 @@ export const receiptSettingsInput = z.strictObject({
   receiptFooter: optionalText(500),
 });
 
-export const paymentSettingsInput = z.strictObject({
-  version: versionField,
-  cashEnabled: z.boolean(),
-  upiEnabled: z.boolean(),
-  cardEnabled: z.boolean(),
-}).refine((value) => value.cashEnabled || value.upiEnabled || value.cardEnabled, {
-  message: "Keep at least one payment method enabled.",
-  path: ["cashEnabled"],
-});
+export const paymentSettingsInput = z
+  .strictObject({
+    version: versionField,
+    cashEnabled: z.boolean(),
+    upiEnabled: z.boolean(),
+    cardEnabled: z.boolean(),
+  })
+  .refine(
+    (value) => value.cashEnabled || value.upiEnabled || value.cardEnabled,
+    {
+      message: "Keep at least one payment method enabled.",
+      path: ["cashEnabled"],
+    },
+  );
 
 export const createStaffInput = z.strictObject({
   fullName: z.string().trim().min(1, "Full name is required.").max(120),
-  email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(320),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Enter a valid email address.")
+    .max(320),
   role: z.enum(staffRoles),
-  password: z.string().min(8, "Temporary password must be at least 8 characters.").max(128),
+  password: z
+    .string()
+    .min(8, "Temporary password must be at least 8 characters.")
+    .max(128),
 });
 
 export const updateStaffInput = z.strictObject({
@@ -114,18 +202,31 @@ export const updateAccountInput = z.strictObject({
   fullName: z.string().trim().min(1, "Full name is required.").max(120),
 });
 
-export const changePasswordInput = z.strictObject({
-  currentPassword: z.string().min(1, "Enter your current password.").max(128),
-  newPassword: z.string().min(8, "New password must be at least 8 characters.").max(128),
-  confirmPassword: z.string().min(1, "Confirm your new password.").max(128),
-}).superRefine((value, ctx) => {
-  if (value.newPassword !== value.confirmPassword) {
-    ctx.addIssue({ code: "custom", path: ["confirmPassword"], message: "Passwords do not match." });
-  }
-  if (value.newPassword === value.currentPassword) {
-    ctx.addIssue({ code: "custom", path: ["newPassword"], message: "New password must differ from your current password." });
-  }
-});
+export const changePasswordInput = z
+  .strictObject({
+    currentPassword: z.string().min(1, "Enter your current password.").max(128),
+    newPassword: z
+      .string()
+      .min(8, "New password must be at least 8 characters.")
+      .max(128),
+    confirmPassword: z.string().min(1, "Confirm your new password.").max(128),
+  })
+  .superRefine((value, ctx) => {
+    if (value.newPassword !== value.confirmPassword) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["confirmPassword"],
+        message: "Passwords do not match.",
+      });
+    }
+    if (value.newPassword === value.currentPassword) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["newPassword"],
+        message: "New password must differ from your current password.",
+      });
+    }
+  });
 
 export const staffQuerySchema = z.strictObject({
   search: z.string().trim().max(120).default(""),

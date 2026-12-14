@@ -11,7 +11,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const options = [
   { value: "light", label: "Light", icon: Sun },
@@ -56,7 +61,9 @@ export function ThemeToggle() {
               >
                 <Icon aria-hidden="true" className="size-4" />
                 <span className="flex-1">{label}</span>
-                {active && <Check aria-hidden="true" className="size-3.5 text-primary" />}
+                {active && (
+                  <Check aria-hidden="true" className="size-3.5 text-primary" />
+                )}
               </DropdownMenuItem>
             );
           })}

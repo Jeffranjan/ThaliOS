@@ -8,15 +8,23 @@ import { orderTypeLabels } from "@/lib/orders/model";
 import { buildCsv, csvFilename, csvInr } from "@/lib/reports/csv";
 import { exportReportQuerySchema } from "@/lib/reports/model";
 import {
-  getCancellationReport, getCategorySalesReport, getItemSalesReport,
-  getPaymentReport, getSalesReport, getTaxAndDiscountReport,
+  getCancellationReport,
+  getCategorySalesReport,
+  getItemSalesReport,
+  getPaymentReport,
+  getSalesReport,
+  getTaxAndDiscountReport,
 } from "@/lib/reports/service";
 
 const maxExportRows = 10_000;
 
 function checkExportSize(total: number) {
   if (total > maxExportRows) {
-    throw new ApiError(422, "EXPORT_TOO_LARGE", "This report exceeds 10,000 rows. Narrow the date range or filters, then export again.");
+    throw new ApiError(
+      422,
+      "EXPORT_TOO_LARGE",
+      "This report exceeds 10,000 rows. Narrow the date range or filters, then export again.",
+    );
   }
 }
 
@@ -75,7 +83,10 @@ export async function GET(request: Request) {
         ]),
       );
     } else if (query.type === "items") {
-      const sortBy = query.sortBy === "quantitySold" || query.sortBy === "itemName" ? query.sortBy : "salesPaise";
+      const sortBy =
+        query.sortBy === "quantitySold" || query.sortBy === "itemName"
+          ? query.sortBy
+          : "salesPaise";
       const report = await getItemSalesReport({
         startDate: query.startDate,
         endDate: query.endDate,
@@ -112,7 +123,10 @@ export async function GET(request: Request) {
         ]),
       );
     } else if (query.type === "categories") {
-      const sortBy = query.sortBy === "quantitySold" || query.sortBy === "categoryName" ? query.sortBy : "salesPaise";
+      const sortBy =
+        query.sortBy === "quantitySold" || query.sortBy === "categoryName"
+          ? query.sortBy
+          : "salesPaise";
       const report = await getCategorySalesReport({
         startDate: query.startDate,
         endDate: query.endDate,
@@ -123,7 +137,15 @@ export async function GET(request: Request) {
       startDate = report.period.startDate;
       endDate = report.period.endDate;
       csv = buildCsv(
-        ["Category", "Distinct Sold Items", "Quantity Sold", "Taxable (INR)", "Tax (INR)", "Category Sales (INR)", "Share (%)"],
+        [
+          "Category",
+          "Distinct Sold Items",
+          "Quantity Sold",
+          "Taxable (INR)",
+          "Tax (INR)",
+          "Category Sales (INR)",
+          "Share (%)",
+        ],
         report.rows.map((row) => [
           row.categoryName,
           row.distinctItems,
@@ -178,7 +200,15 @@ export async function GET(request: Request) {
       startDate = report.period.startDate;
       endDate = report.period.endDate;
       csv = buildCsv(
-        ["Tax Treatment", "Rate (%)", "Taxable Value (INR)", "CGST (INR)", "SGST (INR)", "IGST (INR)", "Total Tax (INR)"],
+        [
+          "Tax Treatment",
+          "Rate (%)",
+          "Taxable Value (INR)",
+          "CGST (INR)",
+          "SGST (INR)",
+          "IGST (INR)",
+          "Total Tax (INR)",
+        ],
         report.rows.map((row) => [
           row.taxMode,
           (row.rateBps / 100).toFixed(2),
@@ -200,7 +230,14 @@ export async function GET(request: Request) {
       startDate = report.period.startDate;
       endDate = report.period.endDate;
       csv = buildCsv(
-        ["Cancelled At", "Order Number", "Order Type", "Cancelled Subtotal (INR)", "Reason", "Cancelled By"],
+        [
+          "Cancelled At",
+          "Order Number",
+          "Order Type",
+          "Cancelled Subtotal (INR)",
+          "Reason",
+          "Cancelled By",
+        ],
         report.rows.map((row) => [
           formatExportTime(row.cancelledAt, report.period.timezone),
           row.orderNumber,

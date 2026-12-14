@@ -31,9 +31,15 @@ export async function orderRequest<T>(
   return workspaceRequest<T>("/api/orders" + path, method, body, signal);
 }
 
-export async function workspaceRequest<T>(path: string, method = "GET", body?: object, signal?: AbortSignal) {
+export async function workspaceRequest<T>(
+  path: string,
+  method = "GET",
+  body?: object,
+  signal?: AbortSignal,
+) {
   const response = await fetch(path, {
-    method, signal,
+    method,
+    signal,
     ...(body && {
       body: JSON.stringify(body),
       headers: { "Content-Type": "application/json" },
@@ -63,7 +69,8 @@ export const orderKeys = {
 export function orderListOptions(filters: Partial<OrderQuery>) {
   return queryOptions({
     queryKey: orderKeys.list(filters),
-    queryFn: ({ signal }) => orderRequest<OrderList>(queryPath("", filters), "GET", undefined, signal),
+    queryFn: ({ signal }) =>
+      orderRequest<OrderList>(queryPath("", filters), "GET", undefined, signal),
     staleTime: filters.status === "COMPLETED" ? 60_000 : 10_000,
   });
 }
@@ -75,7 +82,8 @@ export function useOrderList(filters: Partial<OrderQuery>, enabled = true) {
 export function useOrderDetail(id: string) {
   return useQuery({
     queryKey: orderKeys.detail(id),
-    queryFn: ({ signal }) => orderRequest<OrderDetails>("/" + id, "GET", undefined, signal),
+    queryFn: ({ signal }) =>
+      orderRequest<OrderDetails>("/" + id, "GET", undefined, signal),
     staleTime: 10_000,
     retry: false,
   });

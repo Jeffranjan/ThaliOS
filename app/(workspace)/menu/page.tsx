@@ -9,5 +9,13 @@ async function AuthorizedMenu() {
 }
 
 export default function Page() {
-  return <Suspense fallback={<Skeleton className="h-52" aria-label="Loading menu management" />}><AuthorizedMenu /></Suspense>;
+  return (
+    <Suspense
+      fallback={
+        <Skeleton className="h-52" aria-label="Loading menu management" />
+      }
+    >
+      <AuthorizedMenu />
+    </Suspense>
+  );
 }

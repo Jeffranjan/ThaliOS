@@ -5,7 +5,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  datePresetLabels, datePresets, formatShortBusinessDate, presetRange, validateDateBounds,
+  datePresetLabels,
+  datePresets,
+  formatShortBusinessDate,
+  presetRange,
+  validateDateBounds,
   type DatePreset,
 } from "@/lib/reports/date-range";
 
@@ -50,27 +54,45 @@ export function DateRangeBar({
   }
 
   return (
-    <section aria-label="Reporting date range" className="space-y-3 rounded-xl border bg-card p-4">
+    <section
+      aria-label="Reporting date range"
+      className="space-y-3 rounded-xl border bg-card p-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Date presets">
-          {datePresets.filter((item) => item !== "custom").map((preset) => (
-            <Button
-              key={preset}
-              type="button"
-              size="sm"
-              variant={selection.preset === preset ? "default" : "outline"}
-              aria-pressed={selection.preset === preset}
-              onClick={() => pickPreset(preset)}
-            >
-              {datePresetLabels[preset]}
-            </Button>
-          ))}
+        <div
+          className="flex flex-wrap gap-1.5"
+          role="group"
+          aria-label="Date presets"
+        >
+          {datePresets
+            .filter((item) => item !== "custom")
+            .map((preset) => (
+              <Button
+                key={preset}
+                type="button"
+                size="sm"
+                variant={selection.preset === preset ? "default" : "outline"}
+                aria-pressed={selection.preset === preset}
+                onClick={() => pickPreset(preset)}
+              >
+                {datePresetLabels[preset]}
+              </Button>
+            ))}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline">{timezone}</Badge>
-          <Button type="button" variant="outline" size="sm" disabled={refreshing} onClick={onRefresh}>
-            <RefreshCw aria-hidden="true" className={refreshing ? "animate-spin" : undefined} />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={refreshing}
+            onClick={onRefresh}
+          >
+            <RefreshCw
+              aria-hidden="true"
+              className={refreshing ? "animate-spin" : undefined}
+            />
             {refreshing ? "Refreshing…" : "Refresh"}
           </Button>
         </div>
@@ -82,7 +104,13 @@ export function DateRangeBar({
           <Input
             type="date"
             value={startDate}
-            onChange={(event) => onChange({ preset: "custom", startDate: event.target.value, endDate })}
+            onChange={(event) =>
+              onChange({
+                preset: "custom",
+                startDate: event.target.value,
+                endDate,
+              })
+            }
           />
         </label>
         <label className="grid gap-1 text-xs font-medium">
@@ -90,7 +118,13 @@ export function DateRangeBar({
           <Input
             type="date"
             value={endDate}
-            onChange={(event) => onChange({ preset: "custom", startDate, endDate: event.target.value })}
+            onChange={(event) =>
+              onChange({
+                preset: "custom",
+                startDate,
+                endDate: event.target.value,
+              })
+            }
           />
         </label>
         <p className="pb-2 text-xs text-muted-foreground">

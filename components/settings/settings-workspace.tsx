@@ -1,23 +1,49 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Building2, CreditCard, History, Percent, Printer, UserRound, Users } from "lucide-react";
+import {
+  AlertTriangle,
+  Building2,
+  CreditCard,
+  History,
+  Percent,
+  Printer,
+  UserRound,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useWorkspaceGuard } from "@/components/layouts/workspace-navigation";
-import { orderMessage, workspaceRequest } from "@/components/orders/order-client";
+import {
+  orderMessage,
+  workspaceRequest,
+} from "@/components/orders/order-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { calculateBill } from "@/lib/billing/calculate";
 import { emptyAdjustments, type BillPolicy } from "@/lib/billing/model";
-import { printFormatLabels, printFormats, type PrintFormat } from "@/lib/billing/print";
+import {
+  printFormatLabels,
+  printFormats,
+  type PrintFormat,
+} from "@/lib/billing/print";
 import { formatPrice, parseHundredths } from "@/lib/menu/model";
 import {
-  billingSettingsInput, generalSettingsInput, paymentSettingsInput, receiptSettingsInput,
-  taxSettingsInput, type RestaurantSettingsState,
+  billingSettingsInput,
+  generalSettingsInput,
+  paymentSettingsInput,
+  receiptSettingsInput,
+  taxSettingsInput,
+  type RestaurantSettingsState,
 } from "@/lib/settings/model";
 import { AccountView } from "./account-view";
 import { AuditSection } from "./audit-section";
@@ -25,9 +51,20 @@ import { ReceiptPreviewCard } from "./receipt-preview-card";
 import { useInvalidateSettings, useSettingsState } from "./settings-client";
 import { StaffSection } from "./staff-section";
 
-type SectionId = "general" | "tax-billing" | "receipts" | "payments" | "staff" | "account" | "audit";
+type SectionId =
+  | "general"
+  | "tax-billing"
+  | "receipts"
+  | "payments"
+  | "staff"
+  | "account"
+  | "audit";
 
-const sections: Array<{ id: SectionId; label: string; icon: typeof Building2 }> = [
+const sections: Array<{
+  id: SectionId;
+  label: string;
+  icon: typeof Building2;
+}> = [
   { id: "general", label: "General", icon: Building2 },
   { id: "tax-billing", label: "Tax & Billing", icon: Percent },
   { id: "receipts", label: "Receipts & Printing", icon: Printer },
@@ -37,10 +74,15 @@ const sections: Array<{ id: SectionId; label: string; icon: typeof Building2 }> 
   { id: "audit", label: "Audit Log", icon: History },
 ];
 
-const bpsToPercentInput = (bps: number | null) => bps === null ? "" : (bps / 100).toFixed(bps % 100 === 0 ? 0 : 2);
+const bpsToPercentInput = (bps: number | null) =>
+  bps === null ? "" : (bps / 100).toFixed(bps % 100 === 0 ? 0 : 2);
 const sampleUuid = "00000000-0000-4000-8000-000000000001";
 
-function TaxExamplePreview({ rateBps, inclusive, taxMode }: {
+function TaxExamplePreview({
+  rateBps,
+  inclusive,
+  taxMode,
+}: {
   rateBps: number | null;
   inclusive: boolean;
   taxMode: "UNREGISTERED" | "INTRA_STATE" | "INTER_STATE";
@@ -48,7 +90,8 @@ function TaxExamplePreview({ rateBps, inclusive, taxMode }: {
   if (taxMode === "UNREGISTERED") {
     return (
       <p className="rounded-lg border bg-muted/35 p-3 text-xs text-muted-foreground">
-        Unregistered mode bills zero GST across items. Menu items with non-zero saved tax rates cannot be billed until a GST-registered mode is enabled.
+        Unregistered mode bills zero GST across items. Menu items with non-zero
+        saved tax rates cannot be billed until a GST-registered mode is enabled.
       </p>
     );
   }
@@ -71,36 +114,47 @@ function TaxExamplePreview({ rateBps, inclusive, taxMode }: {
     deliveryTax: null,
   };
   const bill = calculateBill(
-    [{
-      orderItemId: sampleUuid,
-      menuItemId: sampleUuid,
-      menuItemVariantId: null,
-      categoryId: sampleUuid,
-      categoryName: "Preview",
-      itemName: "Sample Item",
-      itemCode: "S1",
-      variantName: null,
-      quantity: 1,
-      unitPricePaise: 10_000,
-      taxRateBps: effectiveRate,
-      taxInclusive: inclusive,
-      notes: null,
-    }],
+    [
+      {
+        orderItemId: sampleUuid,
+        menuItemId: sampleUuid,
+        menuItemVariantId: null,
+        categoryId: sampleUuid,
+        categoryName: "Preview",
+        itemName: "Sample Item",
+        itemCode: "S1",
+        variantName: null,
+        quantity: 1,
+        unitPricePaise: 10_000,
+        taxRateBps: effectiveRate,
+        taxInclusive: inclusive,
+        notes: null,
+      },
+    ],
     "DINE_IN",
     emptyAdjustments,
     policy,
   );
   return (
     <div className="rounded-lg border bg-muted/35 p-3 text-xs text-muted-foreground tabular-nums">
-      <p className="font-medium text-foreground">Example on ₹100.00 selling price ({effectiveRate / 100}% GST, {inclusive ? "inclusive" : "exclusive"})</p>
+      <p className="font-medium text-foreground">
+        Example on ₹100.00 selling price ({effectiveRate / 100}% GST,{" "}
+        {inclusive ? "inclusive" : "exclusive"})
+      </p>
       <p className="mt-1">
-        Taxable value: {formatPrice(bill.totals.taxablePaise)} · Tax: {formatPrice(bill.totals.taxPaise)} · Payable: <strong>{formatPrice(bill.totals.grandTotalPaise)}</strong>
+        Taxable value: {formatPrice(bill.totals.taxablePaise)} · Tax:{" "}
+        {formatPrice(bill.totals.taxPaise)} · Payable:{" "}
+        <strong>{formatPrice(bill.totals.grandTotalPaise)}</strong>
       </p>
     </div>
   );
 }
 
-function GeneralForm({ state, onDirty, onSaved }: {
+function GeneralForm({
+  state,
+  onDirty,
+  onSaved,
+}: {
   state: RestaurantSettingsState;
   onDirty: (dirty: boolean) => void;
   onSaved: () => void;
@@ -114,11 +168,12 @@ function GeneralForm({ state, onDirty, onSaved }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const dirty = (name.trim() !== (s?.restaurantName ?? ""))
-    || ((legal.trim() || null) !== (s?.legalBusinessName ?? null))
-    || ((address.trim() || null) !== (s?.address ?? null))
-    || ((phone.trim() || null) !== (s?.phone ?? null))
-    || ((email.trim() || null) !== (s?.email ?? null));
+  const dirty =
+    name.trim() !== (s?.restaurantName ?? "") ||
+    (legal.trim() || null) !== (s?.legalBusinessName ?? null) ||
+    (address.trim() || null) !== (s?.address ?? null) ||
+    (phone.trim() || null) !== (s?.phone ?? null) ||
+    (email.trim() || null) !== (s?.email ?? null);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -131,7 +186,9 @@ function GeneralForm({ state, onDirty, onSaved }: {
       email,
     });
     if (!parsed.success) {
-      const msg = parsed.error.issues[0]?.message ?? "Check the restaurant profile fields.";
+      const msg =
+        parsed.error.issues[0]?.message ??
+        "Check the restaurant profile fields.";
       setError(msg);
       toast.error(msg, { id: "settings-general-error" });
       return;
@@ -139,7 +196,11 @@ function GeneralForm({ state, onDirty, onSaved }: {
     setBusy(true);
     setError("");
     try {
-      await workspaceRequest<RestaurantSettingsState>("/api/settings/general", "PATCH", parsed.data);
+      await workspaceRequest<RestaurantSettingsState>(
+        "/api/settings/general",
+        "PATCH",
+        parsed.data,
+      );
       onDirty(false);
       onSaved();
       toast.success("General restaurant profile saved.");
@@ -158,7 +219,8 @@ function GeneralForm({ state, onDirty, onSaved }: {
         <CardHeader>
           <CardTitle>Restaurant profile</CardTitle>
           <CardDescription>
-            Printed on newly issued invoices and thermal receipts. Existing finalized invoices keep their original restaurant snapshot.
+            Printed on newly issued invoices and thermal receipts. Existing
+            finalized invoices keep their original restaurant snapshot.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -170,7 +232,11 @@ function GeneralForm({ state, onDirty, onSaved }: {
                   value={name}
                   maxLength={150}
                   disabled={busy}
-                  onChange={(e) => { setName(e.target.value); setError(""); onDirty(true); }}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setError("");
+                    onDirty(true);
+                  }}
                 />
               </label>
               <label className="grid gap-1 text-sm font-medium">
@@ -179,7 +245,11 @@ function GeneralForm({ state, onDirty, onSaved }: {
                   value={legal}
                   maxLength={300}
                   disabled={busy}
-                  onChange={(e) => { setLegal(e.target.value); setError(""); onDirty(true); }}
+                  onChange={(e) => {
+                    setLegal(e.target.value);
+                    setError("");
+                    onDirty(true);
+                  }}
                 />
               </label>
             </div>
@@ -190,9 +260,15 @@ function GeneralForm({ state, onDirty, onSaved }: {
                 value={address}
                 maxLength={1000}
                 disabled={busy}
-                onChange={(e) => { setAddress(e.target.value); setError(""); onDirty(true); }}
+                onChange={(e) => {
+                  setAddress(e.target.value);
+                  setError("");
+                  onDirty(true);
+                }}
               />
-              <span className="text-xs font-normal text-muted-foreground">Required before enabling GST-registered billing.</span>
+              <span className="text-xs font-normal text-muted-foreground">
+                Required before enabling GST-registered billing.
+              </span>
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1 text-sm font-medium">
@@ -202,7 +278,11 @@ function GeneralForm({ state, onDirty, onSaved }: {
                   value={phone}
                   maxLength={40}
                   disabled={busy}
-                  onChange={(e) => { setPhone(e.target.value); setError(""); onDirty(true); }}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    setError("");
+                    onDirty(true);
+                  }}
                 />
               </label>
               <label className="grid gap-1 text-sm font-medium">
@@ -212,13 +292,25 @@ function GeneralForm({ state, onDirty, onSaved }: {
                   value={email}
                   maxLength={320}
                   disabled={busy}
-                  onChange={(e) => { setEmail(e.target.value); setError(""); onDirty(true); }}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setError("");
+                    onDirty(true);
+                  }}
                 />
               </label>
             </div>
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
             <Button type="submit" disabled={busy || (!dirty && Boolean(s))}>
-              {busy ? "Saving…" : s ? "Save general settings" : "Initialize restaurant profile"}
+              {busy
+                ? "Saving…"
+                : s
+                  ? "Save general settings"
+                  : "Initialize restaurant profile"}
             </Button>
           </form>
         </CardContent>
@@ -228,7 +320,8 @@ function GeneralForm({ state, onDirty, onSaved }: {
         <CardHeader>
           <CardTitle>Regional settings</CardTitle>
           <CardDescription>
-            Currency and business timezone are locked to preserve consistent integer-paise amounts and midnight report boundaries.
+            Currency and business timezone are locked to preserve consistent
+            integer-paise amounts and midnight report boundaries.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -246,7 +339,11 @@ function GeneralForm({ state, onDirty, onSaved }: {
   );
 }
 
-function TaxAndBillingForms({ state, onDirty, onSaved }: {
+function TaxAndBillingForms({
+  state,
+  onDirty,
+  onSaved,
+}: {
   state: RestaurantSettingsState;
   onDirty: (dirty: boolean) => void;
   onSaved: (taxChanged: boolean) => void;
@@ -254,35 +351,60 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
   const s = state.settings;
   const disabledAll = !s;
 
-  const [taxMode, setTaxMode] = useState<"UNREGISTERED" | "INTRA_STATE" | "INTER_STATE">(s?.billingTaxMode ?? "UNREGISTERED");
+  const [taxMode, setTaxMode] = useState<
+    "UNREGISTERED" | "INTRA_STATE" | "INTER_STATE"
+  >(s?.billingTaxMode ?? "UNREGISTERED");
   const [gstin, setGstin] = useState(s?.gstin ?? "");
-  const [defaultRate, setDefaultRate] = useState(bpsToPercentInput(s?.defaultTaxRateBps ?? null));
-  const [defaultInclusive, setDefaultInclusive] = useState(s?.defaultTaxInclusive ?? false);
-  const [pkgRate, setPkgRate] = useState(bpsToPercentInput(s?.packagingTaxRateBps ?? null));
-  const [pkgInclusive, setPkgInclusive] = useState(s?.packagingTaxInclusive ?? false);
-  const [delRate, setDelRate] = useState(bpsToPercentInput(s?.deliveryTaxRateBps ?? null));
-  const [delInclusive, setDelInclusive] = useState(s?.deliveryTaxInclusive ?? false);
+  const [defaultRate, setDefaultRate] = useState(
+    bpsToPercentInput(s?.defaultTaxRateBps ?? null),
+  );
+  const [defaultInclusive, setDefaultInclusive] = useState(
+    s?.defaultTaxInclusive ?? false,
+  );
+  const [pkgRate, setPkgRate] = useState(
+    bpsToPercentInput(s?.packagingTaxRateBps ?? null),
+  );
+  const [pkgInclusive, setPkgInclusive] = useState(
+    s?.packagingTaxInclusive ?? false,
+  );
+  const [delRate, setDelRate] = useState(
+    bpsToPercentInput(s?.deliveryTaxRateBps ?? null),
+  );
+  const [delInclusive, setDelInclusive] = useState(
+    s?.deliveryTaxInclusive ?? false,
+  );
   const [taxBusy, setTaxBusy] = useState(false);
   const [taxError, setTaxError] = useState("");
 
   const [prefix, setPrefix] = useState(s?.invoicePrefix ?? "TH");
-  const [roundingMode, setRoundingMode] = useState<"none" | "nearest" | "up" | "down">(s?.roundingMode ?? "none");
+  const [roundingMode, setRoundingMode] = useState<
+    "none" | "nearest" | "up" | "down"
+  >(s?.roundingMode ?? "none");
   const [roundingIncrement, setRoundingIncrement] = useState(
     s?.roundingIncrementPaise ? String(s.roundingIncrementPaise) : "100",
   );
   const [billBusy, setBillBusy] = useState(false);
   const [billError, setBillError] = useState("");
 
-  const previewRateBps = defaultRate.trim() === "" ? null : parseHundredths(defaultRate, 10_000);
+  const previewRateBps =
+    defaultRate.trim() === "" ? null : parseHundredths(defaultRate, 10_000);
 
   async function saveTax(event: React.FormEvent) {
     event.preventDefault();
     if (!s) return;
-    const defBps = defaultRate.trim() === "" ? null : parseHundredths(defaultRate, 10_000);
-    const pBps = pkgRate.trim() === "" ? null : parseHundredths(pkgRate, 10_000);
-    const dBps = delRate.trim() === "" ? null : parseHundredths(delRate, 10_000);
-    if ((defaultRate.trim() !== "" && defBps === null) || (pkgRate.trim() !== "" && pBps === null) || (delRate.trim() !== "" && dBps === null)) {
-      const msg = "Enter valid tax percentages between 0 and 100 (up to 2 decimal places).";
+    const defBps =
+      defaultRate.trim() === "" ? null : parseHundredths(defaultRate, 10_000);
+    const pBps =
+      pkgRate.trim() === "" ? null : parseHundredths(pkgRate, 10_000);
+    const dBps =
+      delRate.trim() === "" ? null : parseHundredths(delRate, 10_000);
+    if (
+      (defaultRate.trim() !== "" && defBps === null) ||
+      (pkgRate.trim() !== "" && pBps === null) ||
+      (delRate.trim() !== "" && dBps === null)
+    ) {
+      const msg =
+        "Enter valid tax percentages between 0 and 100 (up to 2 decimal places).";
       setTaxError(msg);
       toast.error(msg, { id: "settings-tax-error" });
       return;
@@ -299,7 +421,9 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
       deliveryTaxInclusive: dBps === null ? null : delInclusive,
     });
     if (!parsed.success) {
-      const msg = parsed.error.issues[0]?.message ?? "Check the tax configuration fields.";
+      const msg =
+        parsed.error.issues[0]?.message ??
+        "Check the tax configuration fields.";
       setTaxError(msg);
       toast.error(msg, { id: "settings-tax-error" });
       return;
@@ -307,10 +431,16 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
     setTaxBusy(true);
     setTaxError("");
     try {
-      await workspaceRequest<RestaurantSettingsState>("/api/settings/tax", "PATCH", parsed.data);
+      await workspaceRequest<RestaurantSettingsState>(
+        "/api/settings/tax",
+        "PATCH",
+        parsed.data,
+      );
       onDirty(false);
       onSaved(true);
-      toast.success("Tax settings saved. Menu defaults and new bill previews now reflect this configuration.");
+      toast.success(
+        "Tax settings saved. Menu defaults and new bill previews now reflect this configuration.",
+      );
     } catch (err) {
       const msg = orderMessage(err);
       setTaxError(msg);
@@ -323,9 +453,14 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
   async function saveBilling(event: React.FormEvent) {
     event.preventDefault();
     if (!s) return;
-    const increment = roundingMode === "none" ? null : Number(roundingIncrement.trim());
-    if (roundingMode !== "none" && (!Number.isInteger(increment) || (increment ?? 0) <= 0)) {
-      const msg = "Enter a positive whole-number rounding increment in paise (e.g. 100 for ₹1).";
+    const increment =
+      roundingMode === "none" ? null : Number(roundingIncrement.trim());
+    if (
+      roundingMode !== "none" &&
+      (!Number.isInteger(increment) || (increment ?? 0) <= 0)
+    ) {
+      const msg =
+        "Enter a positive whole-number rounding increment in paise (e.g. 100 for ₹1).";
       setBillError(msg);
       toast.error(msg, { id: "settings-billing-error" });
       return;
@@ -337,7 +472,9 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
       roundingIncrementPaise: increment,
     });
     if (!parsed.success) {
-      const msg = parsed.error.issues[0]?.message ?? "Check the billing configuration fields.";
+      const msg =
+        parsed.error.issues[0]?.message ??
+        "Check the billing configuration fields.";
       setBillError(msg);
       toast.error(msg, { id: "settings-billing-error" });
       return;
@@ -345,7 +482,11 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
     setBillBusy(true);
     setBillError("");
     try {
-      await workspaceRequest<RestaurantSettingsState>("/api/settings/billing", "PATCH", parsed.data);
+      await workspaceRequest<RestaurantSettingsState>(
+        "/api/settings/billing",
+        "PATCH",
+        parsed.data,
+      );
       onDirty(false);
       onSaved(false);
       toast.success("Billing and invoice numbering settings saved.");
@@ -364,7 +505,9 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
         <CardHeader>
           <CardTitle>Tax &amp; GST configuration</CardTitle>
           <CardDescription>
-            Configures ThaliOS billing tax treatment and default menu tax inheritance. Historical order snapshots and issued invoices are never modified.
+            Configures ThaliOS billing tax treatment and default menu tax
+            inheritance. Historical order snapshots and issued invoices are
+            never modified.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -378,7 +521,11 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
                   disabled={disabledAll || taxBusy}
                   onChange={(e) => {
                     const next = e.target.value;
-                    if (next === "UNREGISTERED" || next === "INTRA_STATE" || next === "INTER_STATE") {
+                    if (
+                      next === "UNREGISTERED" ||
+                      next === "INTRA_STATE" ||
+                      next === "INTER_STATE"
+                    ) {
                       setTaxMode(next);
                       setTaxError("");
                       onDirty(true);
@@ -386,7 +533,9 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
                   }}
                 >
                   <option value="UNREGISTERED">Unregistered (no GST)</option>
-                  <option value="INTRA_STATE">Intra-state GST (CGST + SGST)</option>
+                  <option value="INTRA_STATE">
+                    Intra-state GST (CGST + SGST)
+                  </option>
                   <option value="INTER_STATE">Inter-state GST (IGST)</option>
                 </select>
               </label>
@@ -396,9 +545,19 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
                 <Input
                   value={taxMode === "UNREGISTERED" ? "" : gstin}
                   maxLength={15}
-                  placeholder={taxMode === "UNREGISTERED" ? "Not applicable" : "29ABCDE1234F1Z5"}
-                  disabled={disabledAll || taxBusy || taxMode === "UNREGISTERED"}
-                  onChange={(e) => { setGstin(e.target.value.toUpperCase()); setTaxError(""); onDirty(true); }}
+                  placeholder={
+                    taxMode === "UNREGISTERED"
+                      ? "Not applicable"
+                      : "29ABCDE1234F1Z5"
+                  }
+                  disabled={
+                    disabledAll || taxBusy || taxMode === "UNREGISTERED"
+                  }
+                  onChange={(e) => {
+                    setGstin(e.target.value.toUpperCase());
+                    setTaxError("");
+                    onDirty(true);
+                  }}
                 />
               </label>
             </div>
@@ -411,27 +570,43 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
                   placeholder="Leave blank if unset (e.g. 5)"
                   value={defaultRate}
                   disabled={disabledAll || taxBusy}
-                  onChange={(e) => { setDefaultRate(e.target.value); setTaxError(""); onDirty(true); }}
+                  onChange={(e) => {
+                    setDefaultRate(e.target.value);
+                    setTaxError("");
+                    onDirty(true);
+                  }}
                 />
                 <span className="text-xs font-normal text-muted-foreground">
-                  Inherited by menu items whose tax rate is unset. Explicit item overrides (including 0%) remain intact.
+                  Inherited by menu items whose tax rate is unset. Explicit item
+                  overrides (including 0%) remain intact.
                 </span>
               </label>
               <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
                 <div>
-                  <p className="text-sm font-medium">Default tax-inclusive pricing</p>
-                  <p className="text-xs text-muted-foreground">Selling prices already include GST when enabled.</p>
+                  <p className="text-sm font-medium">
+                    Default tax-inclusive pricing
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Selling prices already include GST when enabled.
+                  </p>
                 </div>
                 <Switch
                   aria-label="Default tax-inclusive pricing"
                   checked={defaultInclusive}
                   disabled={disabledAll || taxBusy}
-                  onCheckedChange={(checked) => { setDefaultInclusive(checked); onDirty(true); }}
+                  onCheckedChange={(checked) => {
+                    setDefaultInclusive(checked);
+                    onDirty(true);
+                  }}
                 />
               </div>
             </div>
 
-            <TaxExamplePreview rateBps={previewRateBps} inclusive={defaultInclusive} taxMode={taxMode} />
+            <TaxExamplePreview
+              rateBps={previewRateBps}
+              inclusive={defaultInclusive}
+              taxMode={taxMode}
+            />
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2 rounded-lg border p-3">
@@ -442,7 +617,10 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
                     inputMode="decimal"
                     value={pkgRate}
                     disabled={disabledAll || taxBusy}
-                    onChange={(e) => { setPkgRate(e.target.value); onDirty(true); }}
+                    onChange={(e) => {
+                      setPkgRate(e.target.value);
+                      onDirty(true);
+                    }}
                   />
                 </label>
                 <label className="flex items-center justify-between text-xs">
@@ -451,7 +629,10 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
                     aria-label="Packaging tax inclusive"
                     checked={pkgInclusive}
                     disabled={disabledAll || taxBusy || pkgRate.trim() === ""}
-                    onCheckedChange={(checked) => { setPkgInclusive(checked); onDirty(true); }}
+                    onCheckedChange={(checked) => {
+                      setPkgInclusive(checked);
+                      onDirty(true);
+                    }}
                   />
                 </label>
               </div>
@@ -464,7 +645,10 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
                     inputMode="decimal"
                     value={delRate}
                     disabled={disabledAll || taxBusy}
-                    onChange={(e) => { setDelRate(e.target.value); onDirty(true); }}
+                    onChange={(e) => {
+                      setDelRate(e.target.value);
+                      onDirty(true);
+                    }}
                   />
                 </label>
                 <label className="flex items-center justify-between text-xs">
@@ -473,16 +657,25 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
                     aria-label="Delivery tax inclusive"
                     checked={delInclusive}
                     disabled={disabledAll || taxBusy || delRate.trim() === ""}
-                    onCheckedChange={(checked) => { setDelInclusive(checked); onDirty(true); }}
+                    onCheckedChange={(checked) => {
+                      setDelInclusive(checked);
+                      onDirty(true);
+                    }}
                   />
                 </label>
               </div>
             </div>
 
             <p className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
-              Changes invalidate open billing previews and require a fresh bill review before settlement. Verify statutory GST rules before commercial use.
+              Changes invalidate open billing previews and require a fresh bill
+              review before settlement. Verify statutory GST rules before
+              commercial use.
             </p>
-            {taxError && <p role="alert" className="text-sm text-destructive">{taxError}</p>}
+            {taxError && (
+              <p role="alert" className="text-sm text-destructive">
+                {taxError}
+              </p>
+            )}
             <Button type="submit" disabled={disabledAll || taxBusy}>
               {taxBusy ? "Saving…" : "Save tax settings"}
             </Button>
@@ -494,11 +687,15 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
         <CardHeader>
           <CardTitle>Invoice numbering &amp; bill rounding</CardTitle>
           <CardDescription>
-            Prefix updates apply to future invoices only and never reset the financial-year counter or alter issued invoices.
+            Prefix updates apply to future invoices only and never reset the
+            financial-year counter or alter issued invoices.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={(event) => void saveBilling(event)} className="space-y-4">
+          <form
+            onSubmit={(event) => void saveBilling(event)}
+            className="space-y-4"
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1 text-sm font-medium">
                 Invoice prefix (1–4 letters/digits)
@@ -506,14 +703,22 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
                   value={prefix}
                   maxLength={4}
                   disabled={disabledAll || billBusy}
-                  onChange={(e) => { setPrefix(e.target.value.toUpperCase()); setBillError(""); onDirty(true); }}
+                  onChange={(e) => {
+                    setPrefix(e.target.value.toUpperCase());
+                    setBillError("");
+                    onDirty(true);
+                  }}
                 />
               </label>
               <div className="rounded-lg border bg-muted/30 p-3 text-xs">
                 <p className="font-medium">Current numbering preview</p>
-                <p className="mt-1 font-mono text-sm">{state.invoicePreview.nextNumberPreview}</p>
+                <p className="mt-1 font-mono text-sm">
+                  {state.invoicePreview.nextNumberPreview}
+                </p>
                 <p className="mt-1 text-muted-foreground">
-                  FY {state.invoicePreview.financialYear}–{String(state.invoicePreview.financialYear + 1).slice(-2)} · Preview only; concurrent checkouts may claim this number.
+                  FY {state.invoicePreview.financialYear}–
+                  {String(state.invoicePreview.financialYear + 1).slice(-2)} ·
+                  Preview only; concurrent checkouts may claim this number.
                 </p>
               </div>
             </div>
@@ -527,7 +732,12 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
                   disabled={disabledAll || billBusy}
                   onChange={(e) => {
                     const next = e.target.value;
-                    if (next === "none" || next === "nearest" || next === "up" || next === "down") {
+                    if (
+                      next === "none" ||
+                      next === "nearest" ||
+                      next === "up" ||
+                      next === "down"
+                    ) {
                       setRoundingMode(next);
                       setBillError("");
                       onDirty(true);
@@ -535,7 +745,9 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
                   }}
                 >
                   <option value="none">No rounding</option>
-                  <option value="nearest">Round to nearest increment (half-up)</option>
+                  <option value="nearest">
+                    Round to nearest increment (half-up)
+                  </option>
                   <option value="up">Always round up</option>
                   <option value="down">Always round down</option>
                 </select>
@@ -546,13 +758,23 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
                 <Input
                   inputMode="numeric"
                   value={roundingMode === "none" ? "" : roundingIncrement}
-                  placeholder={roundingMode === "none" ? "Disabled" : "100 for ₹1.00"}
+                  placeholder={
+                    roundingMode === "none" ? "Disabled" : "100 for ₹1.00"
+                  }
                   disabled={disabledAll || billBusy || roundingMode === "none"}
-                  onChange={(e) => { setRoundingIncrement(e.target.value); setBillError(""); onDirty(true); }}
+                  onChange={(e) => {
+                    setRoundingIncrement(e.target.value);
+                    setBillError("");
+                    onDirty(true);
+                  }}
                 />
               </label>
             </div>
-            {billError && <p role="alert" className="text-sm text-destructive">{billError}</p>}
+            {billError && (
+              <p role="alert" className="text-sm text-destructive">
+                {billError}
+              </p>
+            )}
             <Button type="submit" disabled={disabledAll || billBusy}>
               {billBusy ? "Saving…" : "Save billing settings"}
             </Button>
@@ -563,14 +785,20 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
   );
 }
 
-function ReceiptsForm({ state, onDirty, onSaved }: {
+function ReceiptsForm({
+  state,
+  onDirty,
+  onSaved,
+}: {
   state: RestaurantSettingsState;
   onDirty: (dirty: boolean) => void;
   onSaved: () => void;
 }) {
   const s = state.settings;
   const disabledAll = !s;
-  const [format, setFormat] = useState<PrintFormat>(s?.receiptDefaultFormat ?? "80mm");
+  const [format, setFormat] = useState<PrintFormat>(
+    s?.receiptDefaultFormat ?? "80mm",
+  );
   const [header, setHeader] = useState(s?.receiptHeader ?? "");
   const [footer, setFooter] = useState(s?.receiptFooter ?? "");
   const [busy, setBusy] = useState(false);
@@ -586,7 +814,8 @@ function ReceiptsForm({ state, onDirty, onSaved }: {
       receiptFooter: footer,
     });
     if (!parsed.success) {
-      const msg = parsed.error.issues[0]?.message ?? "Check the receipt settings.";
+      const msg =
+        parsed.error.issues[0]?.message ?? "Check the receipt settings.";
       setError(msg);
       toast.error(msg, { id: "settings-receipts-error" });
       return;
@@ -594,7 +823,11 @@ function ReceiptsForm({ state, onDirty, onSaved }: {
     setBusy(true);
     setError("");
     try {
-      await workspaceRequest<RestaurantSettingsState>("/api/settings/receipts", "PATCH", parsed.data);
+      await workspaceRequest<RestaurantSettingsState>(
+        "/api/settings/receipts",
+        "PATCH",
+        parsed.data,
+      );
       onDirty(false);
       onSaved();
       toast.success("Receipt preferences saved.");
@@ -613,7 +846,8 @@ function ReceiptsForm({ state, onDirty, onSaved }: {
         <CardHeader>
           <CardTitle>Receipts &amp; printing preferences</CardTitle>
           <CardDescription>
-            Presentation defaults for post-settlement printing and print preview. Changing these never alters financial invoice snapshots.
+            Presentation defaults for post-settlement printing and print
+            preview. Changing these never alters financial invoice snapshots.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -625,11 +859,20 @@ function ReceiptsForm({ state, onDirty, onSaved }: {
                 value={format}
                 disabled={disabledAll || busy}
                 onChange={(e) => {
-                  const next = printFormats.find((opt) => opt === e.target.value);
-                  if (next) { setFormat(next); onDirty(true); }
+                  const next = printFormats.find(
+                    (opt) => opt === e.target.value,
+                  );
+                  if (next) {
+                    setFormat(next);
+                    onDirty(true);
+                  }
                 }}
               >
-                {printFormats.map((opt) => <option key={opt} value={opt}>{printFormatLabels[opt]}</option>)}
+                {printFormats.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {printFormatLabels[opt]}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="grid gap-1 text-sm font-medium">
@@ -640,7 +883,10 @@ function ReceiptsForm({ state, onDirty, onSaved }: {
                 value={header}
                 placeholder="Optional tagline or branch note"
                 disabled={disabledAll || busy}
-                onChange={(e) => { setHeader(e.target.value); onDirty(true); }}
+                onChange={(e) => {
+                  setHeader(e.target.value);
+                  onDirty(true);
+                }}
               />
             </label>
             <label className="grid gap-1 text-sm font-medium">
@@ -651,10 +897,17 @@ function ReceiptsForm({ state, onDirty, onSaved }: {
                 value={footer}
                 placeholder="Thank you for dining with us!"
                 disabled={disabledAll || busy}
-                onChange={(e) => { setFooter(e.target.value); onDirty(true); }}
+                onChange={(e) => {
+                  setFooter(e.target.value);
+                  onDirty(true);
+                }}
               />
             </label>
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
             <Button type="submit" disabled={disabledAll || busy}>
               {busy ? "Saving…" : "Save receipt settings"}
             </Button>
@@ -679,7 +932,11 @@ function ReceiptsForm({ state, onDirty, onSaved }: {
   );
 }
 
-function PaymentsForm({ state, onDirty, onSaved }: {
+function PaymentsForm({
+  state,
+  onDirty,
+  onSaved,
+}: {
   state: RestaurantSettingsState;
   onDirty: (dirty: boolean) => void;
   onSaved: () => void;
@@ -702,7 +959,9 @@ function PaymentsForm({ state, onDirty, onSaved }: {
       cardEnabled: card,
     });
     if (!parsed.success) {
-      const msg = parsed.error.issues[0]?.message ?? "At least one payment method must remain enabled.";
+      const msg =
+        parsed.error.issues[0]?.message ??
+        "At least one payment method must remain enabled.";
       setError(msg);
       toast.error(msg, { id: "settings-payments-error" });
       return;
@@ -710,7 +969,11 @@ function PaymentsForm({ state, onDirty, onSaved }: {
     setBusy(true);
     setError("");
     try {
-      await workspaceRequest<RestaurantSettingsState>("/api/settings/payments", "PATCH", parsed.data);
+      await workspaceRequest<RestaurantSettingsState>(
+        "/api/settings/payments",
+        "PATCH",
+        parsed.data,
+      );
       onDirty(false);
       onSaved();
       toast.success("Enabled payment methods updated.");
@@ -728,18 +991,41 @@ function PaymentsForm({ state, onDirty, onSaved }: {
       <CardHeader>
         <CardTitle>Payment methods</CardTitle>
         <CardDescription>
-          Controls which manual payment methods appear in POS checkout and are accepted by settlement. Past payment records and reports remain intact when a method is disabled.
+          Controls which manual payment methods appear in POS checkout and are
+          accepted by settlement. Past payment records and reports remain intact
+          when a method is disabled.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={(event) => void save(event)} className="max-w-lg space-y-4">
+        <form
+          onSubmit={(event) => void save(event)}
+          className="max-w-lg space-y-4"
+        >
           <div className="space-y-3">
             {[
-              { label: "Cash", desc: "Cash tender with automatic change calculation.", checked: cash, set: setCash },
-              { label: "UPI", desc: "Manual UPI recording with optional transaction reference.", checked: upi, set: setUpi },
-              { label: "Card", desc: "Manual debit/credit card recording with optional reference.", checked: card, set: setCard },
+              {
+                label: "Cash",
+                desc: "Cash tender with automatic change calculation.",
+                checked: cash,
+                set: setCash,
+              },
+              {
+                label: "UPI",
+                desc: "Manual UPI recording with optional transaction reference.",
+                checked: upi,
+                set: setUpi,
+              },
+              {
+                label: "Card",
+                desc: "Manual debit/credit card recording with optional reference.",
+                checked: card,
+                set: setCard,
+              },
             ].map((item) => (
-              <div key={item.label} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+              <div
+                key={item.label}
+                className="flex items-center justify-between gap-3 rounded-lg border p-3"
+              >
                 <div>
                   <p className="text-sm font-medium">{item.label}</p>
                   <p className="text-xs text-muted-foreground">{item.desc}</p>
@@ -748,12 +1034,20 @@ function PaymentsForm({ state, onDirty, onSaved }: {
                   aria-label={"Enable " + item.label}
                   checked={item.checked}
                   disabled={disabledAll || busy}
-                  onCheckedChange={(checked) => { item.set(checked); setError(""); onDirty(true); }}
+                  onCheckedChange={(checked) => {
+                    item.set(checked);
+                    setError("");
+                    onDirty(true);
+                  }}
                 />
               </div>
             ))}
           </div>
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
           <Button type="submit" disabled={disabledAll || busy}>
             {busy ? "Saving…" : "Save payment methods"}
           </Button>
@@ -763,7 +1057,11 @@ function PaymentsForm({ state, onDirty, onSaved }: {
   );
 }
 
-export function SettingsWorkspace({ currentAdminId }: { currentAdminId: string }) {
+export function SettingsWorkspace({
+  currentAdminId,
+}: {
+  currentAdminId: string;
+}) {
   const [section, setSection] = useState<SectionId>("general");
   const [dirty, setDirty] = useState(false);
   const query = useSettingsState();
@@ -791,7 +1089,8 @@ export function SettingsWorkspace({ currentAdminId }: { currentAdminId: string }
     if (dirty) {
       toast.warning("Unsaved changes in this settings section.", {
         id: "settings-unsaved-section",
-        description: "Save your changes or discard them before switching sections.",
+        description:
+          "Save your changes or discard them before switching sections.",
         action: {
           label: "Discard & switch",
           onClick: () => {
@@ -813,21 +1112,34 @@ export function SettingsWorkspace({ currentAdminId }: { currentAdminId: string }
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Settings</h1>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            Settings
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Configure restaurant identity, GST treatment, invoice numbering, receipts, payment methods, and staff access.
+            Configure restaurant identity, GST treatment, invoice numbering,
+            receipts, payment methods, and staff access.
           </p>
         </div>
-        {state?.settings && <Badge variant="outline">Config v{state.settings.version}</Badge>}
+        {state?.settings && (
+          <Badge variant="outline">Config v{state.settings.version}</Badge>
+        )}
       </header>
 
       {state && !state.configured && (
-        <div role="alert" className="flex items-start gap-3 rounded-xl border border-warning/40 bg-card p-4 text-sm">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-warning/40 bg-card p-4 text-sm"
+        >
+          <AlertTriangle
+            className="mt-0.5 size-4 shrink-0 text-warning"
+            aria-hidden="true"
+          />
           <div>
             <p className="font-semibold">Initial restaurant setup required</p>
             <p className="text-muted-foreground">
-              Save your <strong>General</strong> restaurant profile first to initialize <code>restaurant_settings</code> before configuring Tax &amp; Billing, Receipts, or Payments.
+              Save your <strong>General</strong> restaurant profile first to
+              initialize <code>restaurant_settings</code> before configuring Tax
+              &amp; Billing, Receipts, or Payments.
             </p>
           </div>
         </div>
@@ -850,12 +1162,29 @@ export function SettingsWorkspace({ currentAdminId }: { currentAdminId: string }
         </nav>
 
         <div className="min-w-0">
-          {query.isPending && (section === "general" || section === "tax-billing" || section === "receipts" || section === "payments") ? (
+          {query.isPending &&
+          (section === "general" ||
+            section === "tax-billing" ||
+            section === "receipts" ||
+            section === "payments") ? (
             <Skeleton className="h-72 w-full rounded-xl" />
-          ) : query.isError && (section === "general" || section === "tax-billing" || section === "receipts" || section === "payments") ? (
-            <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm text-destructive">
+          ) : query.isError &&
+            (section === "general" ||
+              section === "tax-billing" ||
+              section === "receipts" ||
+              section === "payments") ? (
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm text-destructive"
+            >
               <span>{orderMessage(query.error)}</span>
-              <Button variant="outline" size="sm" onClick={() => void query.refetch()}>Retry</Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void query.refetch()}
+              >
+                Retry
+              </Button>
             </div>
           ) : (
             <>
@@ -891,7 +1220,9 @@ export function SettingsWorkspace({ currentAdminId }: { currentAdminId: string }
                   onSaved={() => invalidate()}
                 />
               )}
-              {section === "staff" && <StaffSection currentAdminId={currentAdminId} />}
+              {section === "staff" && (
+                <StaffSection currentAdminId={currentAdminId} />
+              )}
               {section === "account" && <AccountView embedded />}
               {section === "audit" && <AuditSection />}
             </>

@@ -4,5 +4,6 @@ import { getCancellationReport } from "@/lib/reports/service";
 
 export function GET(request: Request) {
   return staffResponse("get cancellation report", "admin", async () =>
-    getCancellationReport(requestQuery(request, cancellationReportQuerySchema)));
+    getCancellationReport(requestQuery(request, cancellationReportQuerySchema)),
+  );
 }

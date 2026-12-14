@@ -22,14 +22,14 @@ Administrators manage restaurant configuration, tax treatment, invoice numbering
 
 ## APIs and authorization
 
-| Endpoint | Access | Purpose |
-| --- | --- | --- |
-| `GET /api/settings` | Admin | Retrieve restaurant settings state, operational lock status, and next invoice preview |
-| `PATCH /api/settings/general\|tax\|billing\|receipts\|payments` | Admin | Optimistically versioned, audited section updates |
-| `GET /api/settings/audit` | Admin | Paginated, read-only audit log viewer |
-| `GET / POST /api/staff` | Admin | List staff accounts; provision a new staff user |
-| `PATCH /api/staff/[id]` & `/status` | Admin | Edit staff name/role; activate or deactivate with lockout protection |
-| `GET / PATCH /api/account` & `POST /api/account/password` | Admin, Cashier | View/update own display name; change own password |
+| Endpoint                                                        | Access         | Purpose                                                                               |
+| --------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------- |
+| `GET /api/settings`                                             | Admin          | Retrieve restaurant settings state, operational lock status, and next invoice preview |
+| `PATCH /api/settings/general\|tax\|billing\|receipts\|payments` | Admin          | Optimistically versioned, audited section updates                                     |
+| `GET /api/settings/audit`                                       | Admin          | Paginated, read-only audit log viewer                                                 |
+| `GET / POST /api/staff`                                         | Admin          | List staff accounts; provision a new staff user                                       |
+| `PATCH /api/staff/[id]` & `/status`                             | Admin          | Edit staff name/role; activate or deactivate with lockout protection                  |
+| `GET / PATCH /api/account` & `POST /api/account/password`       | Admin, Cashier | View/update own display name; change own password                                     |
 
 ## Migration
 

@@ -5,16 +5,27 @@ import { getDb } from "@/drizzle/db";
 import { ApiError } from "@/lib/api/http";
 import { getAdminAuthEnv } from "@/lib/env/server";
 import type {
-  AccountProfile, ChangePasswordInput, CreateStaffInput, StaffListResponse,
-  StaffMemberRow, UpdateAccountInput, UpdateStaffInput,
+  AccountProfile,
+  ChangePasswordInput,
+  CreateStaffInput,
+  StaffListResponse,
+  StaffMemberRow,
+  UpdateAccountInput,
+  UpdateStaffInput,
 } from "@/lib/settings/model";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 type Tx = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
-const readOnlyTx = { isolationLevel: "repeatable read", accessMode: "read only" } as const;
+const readOnlyTx = {
+  isolationLevel: "repeatable read",
+  accessMode: "read only",
+} as const;
 
-async function readStaffRow(tx: Tx, id: string): Promise<StaffMemberRow | null> {
+async function readStaffRow(
+  tx: Tx,
+  id: string,
+): Promise<StaffMemberRow | null> {
   const rows = await tx.execute<{
     id: string;
     full_name: string;
@@ -42,12 +53,20 @@ async function readStaffRow(tx: Tx, id: string): Promise<StaffMemberRow | null> 
   };
 }
 
-export function listStaff(input: { search: string; status: "all" | "active" | "inactive"; role: "all" | "ADMIN" | "CASHIER" }): Promise<StaffListResponse> {
+export function listStaff(input: {
+  search: string;
+  status: "all" | "active" | "inactive";
+  role: "all" | "ADMIN" | "CASHIER";
+}): Promise<StaffListResponse> {
   return getDb().transaction(async (tx) => {
-    const [setting] = await tx.select({ timezone: restaurantSettings.timezone })
-      .from(restaurantSettings).where(eq(restaurantSettings.id, 1));
+    const [setting] = await tx
+      .select({ timezone: restaurantSettings.timezone })
+      .from(restaurantSettings)
+      .where(eq(restaurantSettings.id, 1));
     const timezone = setting?.timezone ?? "Asia/Kolkata";
-    const search = input.search ? "%" + input.search.replace(/[\\%_]/g, "\\$&") + "%" : null;
+    const search = input.search
+      ? "%" + input.search.replace(/[\\%_]/g, "\\$&") + "%"
+      : null;
 
     const rows = await tx.execute<{
       id: string;
@@ -89,25 +108,37 @@ export function listStaff(input: { search: string; status: "all" | "active" | "i
 }
 
 async function lockActiveAdmins(tx: Tx, actorId: string) {
-  const admins = await tx.select({ id: profiles.id })
+  const admins = await tx
+    .select({ id: profiles.id })
     .from(profiles)
     .where(and(eq(profiles.role, "ADMIN"), eq(profiles.isActive, true)))
     .orderBy(asc(profiles.id))
     .for("update");
   const ids = admins.map((row) => row.id);
   if (!ids.includes(actorId)) {
-    throw new ApiError(403, "FORBIDDEN", "Your account no longer has Admin access.");
+    throw new ApiError(
+      403,
+      "FORBIDDEN",
+      "Your account no longer has Admin access.",
+    );
   }
   return ids;
 }
 
-export async function createStaffMember(actorId: string, input: CreateStaffInput): Promise<StaffMemberRow> {
+export async function createStaffMember(
+  actorId: string,
+  input: CreateStaffInput,
+): Promise<StaffMemberRow> {
   const admin = createAdminClient();
   const [existing] = await getDb().execute<{ id: string }>(sql`
     select id from auth.users where lower(email) = lower(${input.email}) limit 1
   `);
   if (existing) {
-    throw new ApiError(409, "DUPLICATE_EMAIL", "An account with this email address already exists.");
+    throw new ApiError(
+      409,
+      "DUPLICATE_EMAIL",
+      "An account with this email address already exists.",
+    );
   }
 
   const { data, error } = await admin.auth.admin.createUser({
@@ -118,11 +149,21 @@ export async function createStaffMember(actorId: string, input: CreateStaffInput
   });
 
   if (error || !data.user) {
-    const duplicate = error?.message?.toLowerCase().includes("already") || error?.status === 422;
+    const duplicate =
+      error?.message?.toLowerCase().includes("already") ||
+      error?.status === 422;
     if (duplicate) {
-      throw new ApiError(409, "DUPLICATE_EMAIL", "An account with this email address already exists.");
+      throw new ApiError(
+        409,
+        "DUPLICATE_EMAIL",
+        "An account with this email address already exists.",
+      );
     }
-    throw new ApiError(502, "PROVISIONING_FAILED", "Could not create the staff authentication account. Try again.");
+    throw new ApiError(
+      502,
+      "PROVISIONING_FAILED",
+      "Could not create the staff authentication account. Try again.",
+    );
   }
 
   const createdUserId = data.user.id;
@@ -140,7 +181,11 @@ export async function createStaffMember(actorId: string, input: CreateStaffInput
         action: "STAFF_CREATED",
         entityType: "profile",
         entityId: createdUserId,
-        metadata: { fullName: input.fullName, role: input.role, email: input.email },
+        metadata: {
+          fullName: input.fullName,
+          role: input.role,
+          email: input.email,
+        },
       });
       const row = await readStaffRow(tx, createdUserId);
       if (!row) throw new Error("Created staff profile could not be loaded.");
@@ -160,19 +205,40 @@ export async function createStaffMember(actorId: string, input: CreateStaffInput
   }
 }
 
-export function updateStaffMember(actorId: string, targetId: string, input: UpdateStaffInput): Promise<StaffMemberRow> {
+export function updateStaffMember(
+  actorId: string,
+  targetId: string,
+  input: UpdateStaffInput,
+): Promise<StaffMemberRow> {
   return getDb().transaction(async (tx) => {
     const activeAdminIds = await lockActiveAdmins(tx, actorId);
-    const [target] = await tx.select().from(profiles).where(eq(profiles.id, targetId)).for("update");
-    if (!target) throw new ApiError(404, "STAFF_NOT_FOUND", "Staff account was not found.");
+    const [target] = await tx
+      .select()
+      .from(profiles)
+      .where(eq(profiles.id, targetId))
+      .for("update");
+    if (!target)
+      throw new ApiError(
+        404,
+        "STAFF_NOT_FOUND",
+        "Staff account was not found.",
+      );
 
     if (actorId === targetId && input.role !== target.role) {
-      throw new ApiError(409, "SELF_MODIFICATION_BLOCKED", "Ask another active Admin to change your role.");
+      throw new ApiError(
+        409,
+        "SELF_MODIFICATION_BLOCKED",
+        "Ask another active Admin to change your role.",
+      );
     }
     if (target.role === "ADMIN" && target.isActive && input.role !== "ADMIN") {
       const remainingAdmins = activeAdminIds.filter((id) => id !== targetId);
       if (remainingAdmins.length === 0) {
-        throw new ApiError(409, "LAST_ADMIN_LOCKOUT", "At least one active Admin account must remain.");
+        throw new ApiError(
+          409,
+          "LAST_ADMIN_LOCKOUT",
+          "At least one active Admin account must remain.",
+        );
       }
     }
 
@@ -180,14 +246,22 @@ export function updateStaffMember(actorId: string, targetId: string, input: Upda
     const roleChanged = target.role !== input.role;
     if (!nameChanged && !roleChanged) {
       const existing = await readStaffRow(tx, targetId);
-      if (!existing) throw new ApiError(404, "STAFF_NOT_FOUND", "Staff account was not found.");
+      if (!existing)
+        throw new ApiError(
+          404,
+          "STAFF_NOT_FOUND",
+          "Staff account was not found.",
+        );
       return existing;
     }
 
-    await tx.update(profiles).set({
-      fullName: input.fullName,
-      role: input.role,
-    }).where(eq(profiles.id, targetId));
+    await tx
+      .update(profiles)
+      .set({
+        fullName: input.fullName,
+        role: input.role,
+      })
+      .where(eq(profiles.id, targetId));
 
     const entries: Array<typeof auditLogs.$inferInsert> = [];
     if (nameChanged) {
@@ -211,33 +285,64 @@ export function updateStaffMember(actorId: string, targetId: string, input: Upda
     await tx.insert(auditLogs).values(entries);
 
     const updated = await readStaffRow(tx, targetId);
-    if (!updated) throw new ApiError(404, "STAFF_NOT_FOUND", "Staff account was not found.");
+    if (!updated)
+      throw new ApiError(
+        404,
+        "STAFF_NOT_FOUND",
+        "Staff account was not found.",
+      );
     return updated;
   });
 }
 
-export async function setStaffStatus(actorId: string, targetId: string, isActive: boolean): Promise<StaffMemberRow> {
+export async function setStaffStatus(
+  actorId: string,
+  targetId: string,
+  isActive: boolean,
+): Promise<StaffMemberRow> {
   return getDb().transaction(async (tx) => {
     const activeAdminIds = await lockActiveAdmins(tx, actorId);
-    const [target] = await tx.select().from(profiles).where(eq(profiles.id, targetId)).for("update");
-    if (!target) throw new ApiError(404, "STAFF_NOT_FOUND", "Staff account was not found.");
+    const [target] = await tx
+      .select()
+      .from(profiles)
+      .where(eq(profiles.id, targetId))
+      .for("update");
+    if (!target)
+      throw new ApiError(
+        404,
+        "STAFF_NOT_FOUND",
+        "Staff account was not found.",
+      );
 
     if (actorId === targetId && !isActive) {
-      throw new ApiError(409, "SELF_MODIFICATION_BLOCKED", "You cannot deactivate your own account.");
+      throw new ApiError(
+        409,
+        "SELF_MODIFICATION_BLOCKED",
+        "You cannot deactivate your own account.",
+      );
     }
     if (target.role === "ADMIN" && target.isActive && !isActive) {
       const remainingAdmins = activeAdminIds.filter((id) => id !== targetId);
       if (remainingAdmins.length === 0) {
-        throw new ApiError(409, "LAST_ADMIN_LOCKOUT", "At least one active Admin account must remain.");
+        throw new ApiError(
+          409,
+          "LAST_ADMIN_LOCKOUT",
+          "At least one active Admin account must remain.",
+        );
       }
     }
 
     if (!isActive || target.isActive !== isActive) {
       // Auth sessions own their refresh tokens through a cascading foreign key.
-      await tx.execute(sql`delete from auth.sessions where user_id = ${targetId}`);
+      await tx.execute(
+        sql`delete from auth.sessions where user_id = ${targetId}`,
+      );
     }
     if (target.isActive !== isActive) {
-      await tx.update(profiles).set({ isActive }).where(eq(profiles.id, targetId));
+      await tx
+        .update(profiles)
+        .set({ isActive })
+        .where(eq(profiles.id, targetId));
       await tx.insert(auditLogs).values({
         actorUserId: actorId,
         action: isActive ? "STAFF_ACTIVATED" : "STAFF_DEACTIVATED",
@@ -248,7 +353,12 @@ export async function setStaffStatus(actorId: string, targetId: string, isActive
     }
 
     const row = await readStaffRow(tx, targetId);
-    if (!row) throw new ApiError(404, "STAFF_NOT_FOUND", "Staff account was not found.");
+    if (!row)
+      throw new ApiError(
+        404,
+        "STAFF_NOT_FOUND",
+        "Staff account was not found.",
+      );
     return row;
   });
 }
@@ -256,7 +366,12 @@ export async function setStaffStatus(actorId: string, targetId: string, isActive
 export function getOwnAccount(actorId: string): Promise<AccountProfile> {
   return getDb().transaction(async (tx) => {
     const row = await readStaffRow(tx, actorId);
-    if (!row) throw new ApiError(404, "ACCOUNT_NOT_FOUND", "Your staff profile was not found.");
+    if (!row)
+      throw new ApiError(
+        404,
+        "ACCOUNT_NOT_FOUND",
+        "Your staff profile was not found.",
+      );
     return {
       id: row.id,
       fullName: row.fullName,
@@ -267,12 +382,27 @@ export function getOwnAccount(actorId: string): Promise<AccountProfile> {
   }, readOnlyTx);
 }
 
-export function updateOwnAccount(actorId: string, input: UpdateAccountInput): Promise<AccountProfile> {
+export function updateOwnAccount(
+  actorId: string,
+  input: UpdateAccountInput,
+): Promise<AccountProfile> {
   return getDb().transaction(async (tx) => {
-    const [current] = await tx.select().from(profiles).where(eq(profiles.id, actorId)).for("update");
-    if (!current) throw new ApiError(404, "ACCOUNT_NOT_FOUND", "Your staff profile was not found.");
+    const [current] = await tx
+      .select()
+      .from(profiles)
+      .where(eq(profiles.id, actorId))
+      .for("update");
+    if (!current)
+      throw new ApiError(
+        404,
+        "ACCOUNT_NOT_FOUND",
+        "Your staff profile was not found.",
+      );
     if (current.fullName !== input.fullName) {
-      await tx.update(profiles).set({ fullName: input.fullName }).where(eq(profiles.id, actorId));
+      await tx
+        .update(profiles)
+        .set({ fullName: input.fullName })
+        .where(eq(profiles.id, actorId));
       await tx.insert(auditLogs).values({
         actorUserId: actorId,
         action: "ACCOUNT_PROFILE_UPDATED",
@@ -282,7 +412,12 @@ export function updateOwnAccount(actorId: string, input: UpdateAccountInput): Pr
       });
     }
     const row = await readStaffRow(tx, actorId);
-    if (!row) throw new ApiError(404, "ACCOUNT_NOT_FOUND", "Your staff profile was not found.");
+    if (!row)
+      throw new ApiError(
+        404,
+        "ACCOUNT_NOT_FOUND",
+        "Your staff profile was not found.",
+      );
     return {
       id: row.id,
       fullName: row.fullName,
@@ -293,10 +428,17 @@ export function updateOwnAccount(actorId: string, input: UpdateAccountInput): Pr
   });
 }
 
-export async function changeOwnPassword(actorId: string, input: ChangePasswordInput): Promise<{ updated: true }> {
+export async function changeOwnPassword(
+  actorId: string,
+  input: ChangePasswordInput,
+): Promise<{ updated: true }> {
   const account = await getOwnAccount(actorId);
   if (!account.email) {
-    throw new ApiError(400, "EMAIL_MISSING", "Your account has no email address for password verification.");
+    throw new ApiError(
+      400,
+      "EMAIL_MISSING",
+      "Your account has no email address for password verification.",
+    );
   }
 
   const supabase = await createClient();
@@ -306,14 +448,28 @@ export async function changeOwnPassword(actorId: string, input: ChangePasswordIn
   });
   if (verify.error) {
     if (verify.error.status === 429) {
-      throw new ApiError(429, "RATE_LIMITED", "Too many password verification attempts. Wait a moment and try again.");
+      throw new ApiError(
+        429,
+        "RATE_LIMITED",
+        "Too many password verification attempts. Wait a moment and try again.",
+      );
     }
-    throw new ApiError(400, "INVALID_CURRENT_PASSWORD", "Your current password is incorrect.");
+    throw new ApiError(
+      400,
+      "INVALID_CURRENT_PASSWORD",
+      "Your current password is incorrect.",
+    );
   }
 
-  const update = await supabase.auth.updateUser({ password: input.newPassword });
+  const update = await supabase.auth.updateUser({
+    password: input.newPassword,
+  });
   if (update.error) {
-    throw new ApiError(400, "PASSWORD_UPDATE_FAILED", update.error.message || "Could not update your password.");
+    throw new ApiError(
+      400,
+      "PASSWORD_UPDATE_FAILED",
+      update.error.message || "Could not update your password.",
+    );
   }
 
   await getDb().insert(auditLogs).values({

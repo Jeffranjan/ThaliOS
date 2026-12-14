@@ -1,13 +1,32 @@
 import { z } from "zod";
 import { paymentMethods, taxModes } from "../billing/model";
 import { orderId, orderTypes } from "../orders/model";
-import { isoDateSchema, validateDateBounds, type BucketMode } from "./date-range";
+import {
+  isoDateSchema,
+  validateDateBounds,
+  type BucketMode,
+} from "./date-range";
 
-export const reportTypes = ["daily", "items", "categories", "payments", "taxes", "cancellations"] as const;
+export const reportTypes = [
+  "daily",
+  "items",
+  "categories",
+  "payments",
+  "taxes",
+  "cancellations",
+] as const;
 export type ReportType = (typeof reportTypes)[number];
 
-export const itemSortFields = ["quantitySold", "salesPaise", "itemName"] as const;
-export const categorySortFields = ["salesPaise", "quantitySold", "categoryName"] as const;
+export const itemSortFields = [
+  "quantitySold",
+  "salesPaise",
+  "itemName",
+] as const;
+export const categorySortFields = [
+  "salesPaise",
+  "quantitySold",
+  "categoryName",
+] as const;
 export const sortOrders = ["asc", "desc"] as const;
 
 const baseDateInput = {
@@ -16,58 +35,77 @@ const baseDateInput = {
 };
 
 function validRange(value: { startDate?: string; endDate?: string }) {
-  if ((value.startDate && !value.endDate) || (!value.startDate && value.endDate)) return false;
-  if (value.startDate && value.endDate) return validateDateBounds(value.startDate, value.endDate);
+  if (
+    (value.startDate && !value.endDate) ||
+    (!value.startDate && value.endDate)
+  )
+    return false;
+  if (value.startDate && value.endDate)
+    return validateDateBounds(value.startDate, value.endDate);
   return true;
 }
 
-export const dateRangeQuerySchema = z.strictObject(baseDateInput).refine(validRange, "Choose a valid date range within 366 days.");
+export const dateRangeQuerySchema = z
+  .strictObject(baseDateInput)
+  .refine(validRange, "Choose a valid date range within 366 days.");
 
-export const dailyReportQuerySchema = z.strictObject({
-  ...baseDateInput,
-  sortOrder: z.enum(sortOrders).default("desc"),
-  page: z.coerce.number().int().min(1).max(10_000).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(31),
-}).refine(validRange, "Choose a valid date range within 366 days.");
+export const dailyReportQuerySchema = z
+  .strictObject({
+    ...baseDateInput,
+    sortOrder: z.enum(sortOrders).default("desc"),
+    page: z.coerce.number().int().min(1).max(10_000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(31),
+  })
+  .refine(validRange, "Choose a valid date range within 366 days.");
 
-export const itemReportQuerySchema = z.strictObject({
-  ...baseDateInput,
-  search: z.string().trim().max(120).default(""),
-  categoryId: orderId.optional(),
-  sortBy: z.enum(itemSortFields).default("salesPaise"),
-  sortOrder: z.enum(sortOrders).default("desc"),
-  page: z.coerce.number().int().min(1).max(10_000).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(20),
-}).refine(validRange, "Choose a valid date range within 366 days.");
+export const itemReportQuerySchema = z
+  .strictObject({
+    ...baseDateInput,
+    search: z.string().trim().max(120).default(""),
+    categoryId: orderId.optional(),
+    sortBy: z.enum(itemSortFields).default("salesPaise"),
+    sortOrder: z.enum(sortOrders).default("desc"),
+    page: z.coerce.number().int().min(1).max(10_000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .refine(validRange, "Choose a valid date range within 366 days.");
 
-export const categoryReportQuerySchema = z.strictObject({
-  ...baseDateInput,
-  sortBy: z.enum(categorySortFields).default("salesPaise"),
-  sortOrder: z.enum(sortOrders).default("desc"),
-}).refine(validRange, "Choose a valid date range within 366 days.");
+export const categoryReportQuerySchema = z
+  .strictObject({
+    ...baseDateInput,
+    sortBy: z.enum(categorySortFields).default("salesPaise"),
+    sortOrder: z.enum(sortOrders).default("desc"),
+  })
+  .refine(validRange, "Choose a valid date range within 366 days.");
 
-export const paymentReportQuerySchema = z.strictObject({
-  ...baseDateInput,
-  paymentMethod: z.enum(paymentMethods).optional(),
-  page: z.coerce.number().int().min(1).max(10_000).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(20),
-}).refine(validRange, "Choose a valid date range within 366 days.");
+export const paymentReportQuerySchema = z
+  .strictObject({
+    ...baseDateInput,
+    paymentMethod: z.enum(paymentMethods).optional(),
+    page: z.coerce.number().int().min(1).max(10_000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .refine(validRange, "Choose a valid date range within 366 days.");
 
-export const cancellationReportQuerySchema = z.strictObject({
-  ...baseDateInput,
-  page: z.coerce.number().int().min(1).max(10_000).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(20),
-}).refine(validRange, "Choose a valid date range within 366 days.");
+export const cancellationReportQuerySchema = z
+  .strictObject({
+    ...baseDateInput,
+    page: z.coerce.number().int().min(1).max(10_000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .refine(validRange, "Choose a valid date range within 366 days.");
 
-export const exportReportQuerySchema = z.strictObject({
-  type: z.enum(reportTypes),
-  ...baseDateInput,
-  search: z.string().trim().max(120).default(""),
-  categoryId: orderId.optional(),
-  paymentMethod: z.enum(paymentMethods).optional(),
-  sortBy: z.enum([...itemSortFields, ...categorySortFields]).optional(),
-  sortOrder: z.enum(sortOrders).default("desc"),
-}).refine(validRange, "Choose a valid date range within 366 days.");
+export const exportReportQuerySchema = z
+  .strictObject({
+    type: z.enum(reportTypes),
+    ...baseDateInput,
+    search: z.string().trim().max(120).default(""),
+    categoryId: orderId.optional(),
+    paymentMethod: z.enum(paymentMethods).optional(),
+    sortBy: z.enum([...itemSortFields, ...categorySortFields]).optional(),
+    sortOrder: z.enum(sortOrders).default("desc"),
+  })
+  .refine(validRange, "Choose a valid date range within 366 days.");
 
 export type PeriodMetadata = {
   startDate: string;

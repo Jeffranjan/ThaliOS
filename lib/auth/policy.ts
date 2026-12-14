@@ -7,7 +7,11 @@ export const destinations = [
   { href: "/menu", label: "Menu", roles: ["ADMIN"] },
   { href: "/reports", label: "Sales & Reports", roles: ["ADMIN"] },
   { href: "/settings", label: "Settings", roles: ["ADMIN"] },
-] as const satisfies ReadonlyArray<{ href: string; label: string; roles: readonly Role[] }>;
+] as const satisfies ReadonlyArray<{
+  href: string;
+  label: string;
+  roles: readonly Role[];
+}>;
 
 export type Destination = (typeof destinations)[number]["href"];
 

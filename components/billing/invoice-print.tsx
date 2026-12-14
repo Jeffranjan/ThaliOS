@@ -5,12 +5,18 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, FileDown, Printer } from "lucide-react";
 import { toast } from "sonner";
-import { orderMessage, workspaceRequest } from "@/components/orders/order-client";
+import {
+  orderMessage,
+  workspaceRequest,
+} from "@/components/orders/order-client";
 import { Button } from "@/components/ui/button";
 import type { InvoiceDetail } from "@/lib/billing/model";
 import {
-  printFormatLabels, printFormats,
-  type CurrencyDisplay, type PrintFormat, type ReceiptPreferences,
+  printFormatLabels,
+  printFormats,
+  type CurrencyDisplay,
+  type PrintFormat,
+  type ReceiptPreferences,
 } from "@/lib/billing/print";
 import { A4Invoice } from "./templates/a4-invoice";
 import { ThermalReceipt } from "./templates/thermal-receipt";
@@ -30,7 +36,13 @@ function triggerPrint() {
   });
 }
 
-export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences, autoPrint = false }: {
+export function InvoicePrintView({
+  id,
+  initialFormat,
+  invalidFormat,
+  preferences,
+  autoPrint = false,
+}: {
   id: string;
   initialFormat: PrintFormat;
   invalidFormat: boolean;
@@ -39,7 +51,8 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
 }) {
   const [format, setFormat] = useState<PrintFormat>(initialFormat);
   const [formatError, setFormatError] = useState(invalidFormat);
-  const [currencyDisplay, setCurrencyDisplay] = useState<CurrencyDisplay>("symbol");
+  const [currencyDisplay, setCurrencyDisplay] =
+    useState<CurrencyDisplay>("symbol");
   const didAutoPrint = useRef(false);
 
   const query = useQuery({
@@ -50,7 +63,14 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
   });
 
   useEffect(() => {
-    if (!autoPrint || formatError || !query.isSuccess || !query.data || didAutoPrint.current) return;
+    if (
+      !autoPrint ||
+      formatError ||
+      !query.isSuccess ||
+      !query.data ||
+      didAutoPrint.current
+    )
+      return;
     didAutoPrint.current = true;
     const url = new URL(window.location.href);
     if (url.searchParams.has("autoprint")) {
@@ -63,17 +83,27 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
   function selectFormat(next: PrintFormat) {
     setFormat(next);
     setFormatError(false);
-    window.history.replaceState(null, "", "/invoices/" + id + "/print?format=" + next);
+    window.history.replaceState(
+      null,
+      "",
+      "/invoices/" + id + "/print?format=" + next,
+    );
   }
 
   function handleSavePdf() {
     if (format !== "a4") selectFormat("a4");
-    toast.info("Opening print dialog — choose 'Save as PDF' as the destination.", { id: "print-dialog", duration: 3000 });
+    toast.info(
+      "Opening print dialog — choose 'Save as PDF' as the destination.",
+      { id: "print-dialog", duration: 3000 },
+    );
     triggerPrint();
   }
 
   function handlePrint() {
-    toast.info("Opening browser print dialog…", { id: "print-dialog", duration: 2000 });
+    toast.info("Opening browser print dialog…", {
+      id: "print-dialog",
+      duration: 2000,
+    });
     triggerPrint();
   }
 
@@ -87,7 +117,9 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="ghost" className="-ml-3">
-              <Link href={"/invoices/" + id}><ArrowLeft aria-hidden="true" /> Back to invoice</Link>
+              <Link href={"/invoices/" + id}>
+                <ArrowLeft aria-hidden="true" /> Back to invoice
+              </Link>
             </Button>
             {query.data && (
               <Button asChild variant="outline" size="sm">
@@ -96,7 +128,11 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" disabled={!readyToPrint} onClick={handleSavePdf}>
+            <Button
+              variant="outline"
+              disabled={!readyToPrint}
+              onClick={handleSavePdf}
+            >
               <FileDown aria-hidden="true" /> Save as PDF
             </Button>
             <Button disabled={!readyToPrint} onClick={handlePrint}>
@@ -105,13 +141,22 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
           </div>
         </div>
 
-        <section aria-label="Print options" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Receipt format">
+        <section
+          aria-label="Print options"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4"
+        >
+          <div
+            className="flex flex-wrap items-center gap-2"
+            role="group"
+            aria-label="Receipt format"
+          >
             {printFormats.map((option) => (
               <Button
                 key={option}
                 size="sm"
-                variant={!formatError && format === option ? "default" : "outline"}
+                variant={
+                  !formatError && format === option ? "default" : "outline"
+                }
                 aria-pressed={!formatError && format === option}
                 onClick={() => selectFormat(option)}
               >
@@ -142,28 +187,60 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
         </section>
 
         <p className="text-xs text-muted-foreground">
-          Native browser printing is used for both thermal receipts and PDF export. To save a PDF, click <strong>Save as PDF</strong> (A4) or <strong>Print</strong>, choose <strong>Save as PDF</strong> as the destination, and disable browser headers and footers. Thermal margins depend on your printer driver.
+          Native browser printing is used for both thermal receipts and PDF
+          export. To save a PDF, click <strong>Save as PDF</strong> (A4) or{" "}
+          <strong>Print</strong>, choose <strong>Save as PDF</strong> as the
+          destination, and disable browser headers and footers. Thermal margins
+          depend on your printer driver.
         </p>
       </div>
 
       {formatError && (
-        <div role="alert" className="rounded-xl border border-destructive/40 bg-card p-4 text-sm text-destructive print:hidden">
-          Unsupported print format requested. Choose 58mm Thermal, 80mm Thermal, or A4 Invoice above.
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/40 bg-card p-4 text-sm text-destructive print:hidden"
+        >
+          Unsupported print format requested. Choose 58mm Thermal, 80mm Thermal,
+          or A4 Invoice above.
         </div>
       )}
 
       {query.isPending && (
-        <p role="status" className="rounded-xl border bg-card p-6 text-sm text-muted-foreground print:hidden">
+        <p
+          role="status"
+          className="rounded-xl border bg-card p-6 text-sm text-muted-foreground print:hidden"
+        >
           Loading invoice for printing…
         </p>
       )}
 
       {query.isError && (
-        <div role="alert" className="space-y-3 rounded-xl border bg-card p-4 print:hidden">
-          <p className="text-sm text-destructive">{orderMessage(query.error)}</p>
+        <div
+          role="alert"
+          className="space-y-3 rounded-xl border bg-card p-4 print:hidden"
+        >
+          <p className="text-sm text-destructive">
+            {orderMessage(query.error)}
+          </p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => void query.refetch().then((res) => { if (res.isError) toast.error(orderMessage(res.error)); else toast.success("Invoice loaded.", { id: "print-retry", duration: 1500 }); })}>Retry</Button>
-            <Button asChild variant="ghost"><Link href="/orders">Back to orders</Link></Button>
+            <Button
+              variant="outline"
+              onClick={() =>
+                void query.refetch().then((res) => {
+                  if (res.isError) toast.error(orderMessage(res.error));
+                  else
+                    toast.success("Invoice loaded.", {
+                      id: "print-retry",
+                      duration: 1500,
+                    });
+                })
+              }
+            >
+              Retry
+            </Button>
+            <Button asChild variant="ghost">
+              <Link href="/orders">Back to orders</Link>
+            </Button>
           </div>
         </div>
       )}
@@ -175,11 +252,20 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
         >
           {format === "a4" ? (
             <div className="mx-auto w-fit rounded border border-neutral-300 bg-white shadow-xs print:w-full print:rounded-none print:border-0 print:shadow-none">
-              <A4Invoice invoice={query.data} preferences={preferences} currencyDisplay={currencyDisplay} />
+              <A4Invoice
+                invoice={query.data}
+                preferences={preferences}
+                currencyDisplay={currencyDisplay}
+              />
             </div>
           ) : (
             <div className="mx-auto w-fit rounded border border-neutral-300 bg-white shadow-xs print:rounded-none print:border-0 print:shadow-none">
-              <ThermalReceipt invoice={query.data} format={format} preferences={preferences} currencyDisplay={currencyDisplay} />
+              <ThermalReceipt
+                invoice={query.data}
+                format={format}
+                preferences={preferences}
+                currencyDisplay={currencyDisplay}
+              />
             </div>
           )}
         </div>

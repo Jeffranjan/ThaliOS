@@ -8,11 +8,13 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   workers: 1,
   use: { ...devices["Desktop Chrome"], baseURL },
-  webServer: process.env.PLAYWRIGHT_BASE_URL ? undefined : {
-    command: "pnpm dev --hostname 127.0.0.1 --port 4319",
-    env: { THALIOS_E2E: "1" },
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 240_000,
-  },
+  webServer: process.env.PLAYWRIGHT_BASE_URL
+    ? undefined
+    : {
+        command: "pnpm dev --hostname 127.0.0.1 --port 4319",
+        env: { THALIOS_E2E: "1" },
+        url: baseURL,
+        reuseExistingServer: !process.env.CI,
+        timeout: 240_000,
+      },
 });

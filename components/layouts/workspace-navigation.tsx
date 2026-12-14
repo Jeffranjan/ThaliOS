@@ -39,5 +39,6 @@ export function useWorkspaceGuard(guard: NavigationGuard) {
 
 export function useWorkspaceNavigation() {
   const context = useContext(WorkspaceNavigation);
-  return (destination: string, proceed?: () => void) => context?.current?.(destination, proceed) ?? true;
+  return (destination: string, proceed?: () => void) =>
+    context?.current?.(destination, proceed) ?? true;
 }

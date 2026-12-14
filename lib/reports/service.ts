@@ -1,26 +1,57 @@
 import "server-only";
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { invoices, orders, payments, profiles, restaurantSettings } from "@/db/schema";
+import {
+  invoices,
+  orders,
+  payments,
+  profiles,
+  restaurantSettings,
+} from "@/db/schema";
 import { getDb } from "@/drizzle/db";
 import type { paymentMethods } from "@/lib/billing/model";
 import type { orderTypes } from "@/lib/orders/model";
 import {
-  buildSalesTrend, computeAverageBill, fillOrderTypeBreakdown, fillPaymentBreakdown, shareBps, toSafeInt,
+  buildSalesTrend,
+  computeAverageBill,
+  fillOrderTypeBreakdown,
+  fillPaymentBreakdown,
+  shareBps,
+  toSafeInt,
 } from "./aggregate";
-import { businessToday, previousEquivalentRange, resolveBucketMode } from "./date-range";
+import {
+  businessToday,
+  previousEquivalentRange,
+  resolveBucketMode,
+} from "./date-range";
 import type {
-  CancellationReportResponse, CategoryReportResponse, DailySalesRow, DashboardData, ItemReportResponse,
-  PaymentReportResponse, PeriodMetadata, SalesOverviewMetrics, SalesReportResponse, TaxReportResponse,
+  CancellationReportResponse,
+  CategoryReportResponse,
+  DailySalesRow,
+  DashboardData,
+  ItemReportResponse,
+  PaymentReportResponse,
+  PeriodMetadata,
+  SalesOverviewMetrics,
+  SalesReportResponse,
+  TaxReportResponse,
 } from "./model";
 
 type Tx = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
 
-const readOnlyTx = { isolationLevel: "repeatable read", accessMode: "read only" } as const;
+const readOnlyTx = {
+  isolationLevel: "repeatable read",
+  accessMode: "read only",
+} as const;
 
-async function resolveContext(tx: Tx, input: { startDate?: string; endDate?: string }) {
-  const [settings] = await tx.select({ timezone: restaurantSettings.timezone })
-    .from(restaurantSettings).where(eq(restaurantSettings.id, 1));
+async function resolveContext(
+  tx: Tx,
+  input: { startDate?: string; endDate?: string },
+) {
+  const [settings] = await tx
+    .select({ timezone: restaurantSettings.timezone })
+    .from(restaurantSettings)
+    .where(eq(restaurantSettings.id, 1));
   const timezone = settings?.timezone ?? "Asia/Kolkata";
   const today = businessToday(timezone);
   const startDate = input.startDate ?? today;
@@ -42,7 +73,12 @@ function boundaries(startDate: string, endDate: string, timezone: string) {
   };
 }
 
-async function queryOverview(tx: Tx, startDate: string, endDate: string, timezone: string): Promise<SalesOverviewMetrics> {
+async function queryOverview(
+  tx: Tx,
+  startDate: string,
+  endDate: string,
+  timezone: string,
+): Promise<SalesOverviewMetrics> {
   const { start, end } = boundaries(startDate, endDate, timezone);
 
   const [overview] = await tx.execute<{
@@ -105,41 +141,75 @@ async function queryOverview(tx: Tx, startDate: string, endDate: string, timezon
     cross join cancellation_totals
   `);
 
-  const completedOrders = toSafeInt(overview?.completed_orders, "completedOrders");
-  const totalSalesPaise = toSafeInt(overview?.total_sales_paise, "totalSalesPaise");
+  const completedOrders = toSafeInt(
+    overview?.completed_orders,
+    "completedOrders",
+  );
+  const totalSalesPaise = toSafeInt(
+    overview?.total_sales_paise,
+    "totalSalesPaise",
+  );
 
   return {
     totalSalesPaise,
-    preTaxSalesPaise: toSafeInt(overview?.pre_tax_sales_paise, "preTaxSalesPaise"),
-    merchandiseTaxablePaise: toSafeInt(overview?.merchandise_taxable_paise, "merchandiseTaxablePaise"),
+    preTaxSalesPaise: toSafeInt(
+      overview?.pre_tax_sales_paise,
+      "preTaxSalesPaise",
+    ),
+    merchandiseTaxablePaise: toSafeInt(
+      overview?.merchandise_taxable_paise,
+      "merchandiseTaxablePaise",
+    ),
     taxPaise: toSafeInt(overview?.tax_paise, "taxPaise"),
     cgstPaise: toSafeInt(overview?.cgst_paise, "cgstPaise"),
     sgstPaise: toSafeInt(overview?.sgst_paise, "sgstPaise"),
     igstPaise: toSafeInt(overview?.igst_paise, "igstPaise"),
-    includedTaxPaise: toSafeInt(overview?.included_tax_paise, "includedTaxPaise"),
-    additionalTaxPaise: toSafeInt(overview?.additional_tax_paise, "additionalTaxPaise"),
+    includedTaxPaise: toSafeInt(
+      overview?.included_tax_paise,
+      "includedTaxPaise",
+    ),
+    additionalTaxPaise: toSafeInt(
+      overview?.additional_tax_paise,
+      "additionalTaxPaise",
+    ),
     discountPaise: toSafeInt(overview?.discount_paise, "discountPaise"),
     packagingPaise: toSafeInt(overview?.packaging_paise, "packagingPaise"),
     deliveryPaise: toSafeInt(overview?.delivery_paise, "deliveryPaise"),
     roundOffPaise: toSafeInt(overview?.round_off_paise, "roundOffPaise"),
     completedOrders,
     averageBillPaise: computeAverageBill(totalSalesPaise, completedOrders),
-    collectionsPaise: toSafeInt(overview?.collections_paise, "collectionsPaise"),
+    collectionsPaise: toSafeInt(
+      overview?.collections_paise,
+      "collectionsPaise",
+    ),
     cancelledOrders: toSafeInt(overview?.cancelled_orders, "cancelledOrders"),
-    cancelledSubtotalPaise: toSafeInt(overview?.cancelled_subtotal_paise, "cancelledSubtotalPaise"),
+    cancelledSubtotalPaise: toSafeInt(
+      overview?.cancelled_subtotal_paise,
+      "cancelledSubtotalPaise",
+    ),
   };
 }
 
-async function queryTrend(tx: Tx, startDate: string, endDate: string, timezone: string) {
+async function queryTrend(
+  tx: Tx,
+  startDate: string,
+  endDate: string,
+  timezone: string,
+) {
   const { start, end } = boundaries(startDate, endDate, timezone);
   const mode = resolveBucketMode(startDate, endDate);
-  const keyExpr = mode === "hour"
-    ? sql`to_char(issued_at at time zone ${timezone}, 'HH24')`
-    : mode === "day"
-      ? sql`to_char((issued_at at time zone ${timezone})::date, 'YYYY-MM-DD')`
-      : sql`to_char((issued_at at time zone ${timezone})::date, 'YYYY-MM')`;
+  const keyExpr =
+    mode === "hour"
+      ? sql`to_char(issued_at at time zone ${timezone}, 'HH24')`
+      : mode === "day"
+        ? sql`to_char((issued_at at time zone ${timezone})::date, 'YYYY-MM-DD')`
+        : sql`to_char((issued_at at time zone ${timezone})::date, 'YYYY-MM')`;
 
-  const rows = await tx.execute<{ bucket_key: string; sales_paise: string; order_count: string }>(sql`
+  const rows = await tx.execute<{
+    bucket_key: string;
+    sales_paise: string;
+    order_count: string;
+  }>(sql`
     select
       ${keyExpr} as bucket_key,
       coalesce(sum(grand_total_paise), 0)::bigint as sales_paise,
@@ -161,7 +231,11 @@ async function queryTrend(tx: Tx, startDate: string, endDate: string, timezone: 
   );
 }
 
-async function queryPaymentSummary(tx: Tx, startDate: string, endDate: string, timezone: string,
+async function queryPaymentSummary(
+  tx: Tx,
+  startDate: string,
+  endDate: string,
+  timezone: string,
   method?: (typeof paymentMethods)[number],
 ) {
   const { start, end } = boundaries(startDate, endDate, timezone);
@@ -184,32 +258,54 @@ async function queryPaymentSummary(tx: Tx, startDate: string, endDate: string, t
     group by method
   `);
 
-  const summary = fillPaymentBreakdown(rows.map((row) => ({
-    method: row.method,
-    amountPaise: toSafeInt(row.amount_paise, "paymentAmount"),
-    recordCount: toSafeInt(row.record_count, "paymentCount"),
-    cashTenderedPaise: toSafeInt(row.cash_tendered_paise, "cashTendered"),
-    changePaise: toSafeInt(row.change_paise, "changePaise"),
-  })));
+  const summary = fillPaymentBreakdown(
+    rows.map((row) => ({
+      method: row.method,
+      amountPaise: toSafeInt(row.amount_paise, "paymentAmount"),
+      recordCount: toSafeInt(row.record_count, "paymentCount"),
+      cashTenderedPaise: toSafeInt(row.cash_tendered_paise, "cashTendered"),
+      changePaise: toSafeInt(row.change_paise, "changePaise"),
+    })),
+  );
   return method ? summary.filter((row) => row.method === method) : summary;
 }
 
-export async function getBusinessClock(): Promise<{ timezone: string; today: string }> {
-  const [settings] = await getDb().select({ timezone: restaurantSettings.timezone })
-    .from(restaurantSettings).where(eq(restaurantSettings.id, 1));
+export async function getBusinessClock(): Promise<{
+  timezone: string;
+  today: string;
+}> {
+  const [settings] = await getDb()
+    .select({ timezone: restaurantSettings.timezone })
+    .from(restaurantSettings)
+    .where(eq(restaurantSettings.id, 1));
   const timezone = settings?.timezone ?? "Asia/Kolkata";
   return { timezone, today: businessToday(timezone) };
 }
 
-export function getDashboardData(input: { startDate?: string; endDate?: string }): Promise<DashboardData> {
+export function getDashboardData(input: {
+  startDate?: string;
+  endDate?: string;
+}): Promise<DashboardData> {
   return getDb().transaction(async (tx) => {
     const { timezone, today, period } = await resolveContext(tx, input);
-    const { start, end } = boundaries(period.startDate, period.endDate, timezone);
+    const { start, end } = boundaries(
+      period.startDate,
+      period.endDate,
+      timezone,
+    );
     const prev = period.previousPeriod;
     const prevBounds = boundaries(prev.startDate, prev.endDate, timezone);
 
-    const kpis = await queryOverview(tx, period.startDate, period.endDate, timezone);
-    const [prevInv] = await tx.execute<{ completed_orders: string; total_sales_paise: string }>(sql`
+    const kpis = await queryOverview(
+      tx,
+      period.startDate,
+      period.endDate,
+      timezone,
+    );
+    const [prevInv] = await tx.execute<{
+      completed_orders: string;
+      total_sales_paise: string;
+    }>(sql`
       select
         count(*)::bigint as completed_orders,
         coalesce(sum(grand_total_paise), 0)::bigint as total_sales_paise
@@ -219,8 +315,18 @@ export function getDashboardData(input: { startDate?: string; endDate?: string }
     const prevCompleted = toSafeInt(prevInv?.completed_orders, "prevCompleted");
     const prevSales = toSafeInt(prevInv?.total_sales_paise, "prevSales");
 
-    const trend = await queryTrend(tx, period.startDate, period.endDate, timezone);
-    const paymentBreakdown = await queryPaymentSummary(tx, period.startDate, period.endDate, timezone);
+    const trend = await queryTrend(
+      tx,
+      period.startDate,
+      period.endDate,
+      timezone,
+    );
+    const paymentBreakdown = await queryPaymentSummary(
+      tx,
+      period.startDate,
+      period.endDate,
+      timezone,
+    );
 
     const orderTypeRows = await tx.execute<{
       order_type: (typeof orderTypes)[number];
@@ -330,16 +436,19 @@ export function getDashboardData(input: { startDate?: string; endDate?: string }
           totalSalesPaise: prevSales,
           completedOrders: prevCompleted,
           averageBillPaise: computeAverageBill(prevSales, prevCompleted),
-          isFullPriorDayComparison: period.startDate === today && period.endDate === today,
+          isFullPriorDayComparison:
+            period.startDate === today && period.endDate === today,
         },
       },
       trend,
       paymentBreakdown,
-      orderTypeBreakdown: fillOrderTypeBreakdown(orderTypeRows.map((row) => ({
-        orderType: row.order_type,
-        orderCount: toSafeInt(row.order_count, "orderTypeCount"),
-        salesPaise: toSafeInt(row.sales_paise, "orderTypeSales"),
-      }))),
+      orderTypeBreakdown: fillOrderTypeBreakdown(
+        orderTypeRows.map((row) => ({
+          orderType: row.order_type,
+          orderCount: toSafeInt(row.order_count, "orderTypeCount"),
+          salesPaise: toSafeInt(row.sales_paise, "orderTypeSales"),
+        })),
+      ),
       topItems: topItemRows.map((row) => ({
         menuItemId: row.menu_item_id,
         itemName: row.item_name,
@@ -364,7 +473,9 @@ export function getDashboardData(input: { startDate?: string; endDate?: string }
       openOrders: {
         count: toSafeInt(openRow?.count, "openOrdersCount"),
         subtotalPaise: toSafeInt(openRow?.subtotal_paise, "openOrdersSubtotal"),
-        oldestCreatedAt: openRow?.oldest_created_at ? new Date(openRow.oldest_created_at).toISOString() : null,
+        oldestCreatedAt: openRow?.oldest_created_at
+          ? new Date(openRow.oldest_created_at).toISOString()
+          : null,
       },
     };
   }, readOnlyTx);
@@ -379,9 +490,23 @@ export function getSalesReport(input: {
 }): Promise<SalesReportResponse> {
   return getDb().transaction(async (tx) => {
     const { timezone, period } = await resolveContext(tx, input);
-    const { start, end } = boundaries(period.startDate, period.endDate, timezone);
-    const overview = await queryOverview(tx, period.startDate, period.endDate, timezone);
-    const trend = await queryTrend(tx, period.startDate, period.endDate, timezone);
+    const { start, end } = boundaries(
+      period.startDate,
+      period.endDate,
+      timezone,
+    );
+    const overview = await queryOverview(
+      tx,
+      period.startDate,
+      period.endDate,
+      timezone,
+    );
+    const trend = await queryTrend(
+      tx,
+      period.startDate,
+      period.endDate,
+      timezone,
+    );
 
     const orderDir = input.sortOrder === "asc" ? sql`asc` : sql`desc`;
     const offset = (input.page - 1) * input.pageSize;
@@ -461,15 +586,22 @@ export function getItemSalesReport(input: {
 }): Promise<ItemReportResponse> {
   return getDb().transaction(async (tx) => {
     const { timezone, period } = await resolveContext(tx, input);
-    const { start, end } = boundaries(period.startDate, period.endDate, timezone);
-    const search = input.search ? "%" + input.search.replace(/[\\%_]/g, "\\$&") + "%" : null;
+    const { start, end } = boundaries(
+      period.startDate,
+      period.endDate,
+      timezone,
+    );
+    const search = input.search
+      ? "%" + input.search.replace(/[\\%_]/g, "\\$&") + "%"
+      : null;
     const categoryId = input.categoryId ?? null;
     const dir = input.sortOrder === "asc" ? sql`asc` : sql`desc`;
-    const sortExpr = input.sortBy === "quantitySold"
-      ? sql`quantity_sold ${dir}, sales_paise desc, item_name asc`
-      : input.sortBy === "itemName"
-        ? sql`item_name ${dir}, sales_paise desc`
-        : sql`sales_paise ${dir}, quantity_sold desc, item_name asc`;
+    const sortExpr =
+      input.sortBy === "quantitySold"
+        ? sql`quantity_sold ${dir}, sales_paise desc, item_name asc`
+        : input.sortBy === "itemName"
+          ? sql`item_name ${dir}, sales_paise desc`
+          : sql`sales_paise ${dir}, quantity_sold desc, item_name asc`;
     const offset = (input.page - 1) * input.pageSize;
 
     const filterClause = sql`
@@ -555,7 +687,10 @@ export function getItemSalesReport(input: {
       limit ${input.pageSize} offset ${offset}
     `);
 
-    const categoryOptions = await tx.execute<{ category_id: string; category_name: string }>(sql`
+    const categoryOptions = await tx.execute<{
+      category_id: string;
+      category_name: string;
+    }>(sql`
       with line_rows as (
         select
           i.id as invoice_id,
@@ -589,7 +724,10 @@ export function getItemSalesReport(input: {
         taxPaise: toSafeInt(row.tax_paise, "itemTax"),
         salesPaise: toSafeInt(row.sales_paise, "itemSales"),
       })),
-      categories: categoryOptions.map((row) => ({ categoryId: row.category_id, categoryName: row.category_name })),
+      categories: categoryOptions.map((row) => ({
+        categoryId: row.category_id,
+        categoryName: row.category_name,
+      })),
       totals: {
         quantitySold: toSafeInt(agg?.quantity_sold, "itemTotalQty"),
         discountPaise: toSafeInt(agg?.discount_paise, "itemTotalDiscount"),
@@ -612,13 +750,18 @@ export function getCategorySalesReport(input: {
 }): Promise<CategoryReportResponse> {
   return getDb().transaction(async (tx) => {
     const { timezone, period } = await resolveContext(tx, input);
-    const { start, end } = boundaries(period.startDate, period.endDate, timezone);
+    const { start, end } = boundaries(
+      period.startDate,
+      period.endDate,
+      timezone,
+    );
     const dir = input.sortOrder === "asc" ? sql`asc` : sql`desc`;
-    const sortExpr = input.sortBy === "quantitySold"
-      ? sql`quantity_sold ${dir}, sales_paise desc, category_name asc`
-      : input.sortBy === "categoryName"
-        ? sql`category_name ${dir}, sales_paise desc`
-        : sql`sales_paise ${dir}, quantity_sold desc, category_name asc`;
+    const sortExpr =
+      input.sortBy === "quantitySold"
+        ? sql`quantity_sold ${dir}, sales_paise desc, category_name asc`
+        : input.sortBy === "categoryName"
+          ? sql`category_name ${dir}, sales_paise desc`
+          : sql`sales_paise ${dir}, quantity_sold desc, category_name asc`;
 
     const raw = await tx.execute<{
       category_id: string;
@@ -670,16 +813,22 @@ export function getCategorySalesReport(input: {
       salesPaise: toSafeInt(row.sales_paise, "catSales"),
     }));
 
-    const totals = mapped.reduce((acc, row) => ({
-      quantitySold: acc.quantitySold + row.quantitySold,
-      taxablePaise: acc.taxablePaise + row.taxablePaise,
-      taxPaise: acc.taxPaise + row.taxPaise,
-      salesPaise: acc.salesPaise + row.salesPaise,
-    }), { quantitySold: 0, taxablePaise: 0, taxPaise: 0, salesPaise: 0 });
+    const totals = mapped.reduce(
+      (acc, row) => ({
+        quantitySold: acc.quantitySold + row.quantitySold,
+        taxablePaise: acc.taxablePaise + row.taxablePaise,
+        taxPaise: acc.taxPaise + row.taxPaise,
+        salesPaise: acc.salesPaise + row.salesPaise,
+      }),
+      { quantitySold: 0, taxablePaise: 0, taxPaise: 0, salesPaise: 0 },
+    );
 
     return {
       period,
-      rows: mapped.map((row) => ({ ...row, percentageBps: shareBps(row.salesPaise, totals.salesPaise) })),
+      rows: mapped.map((row) => ({
+        ...row,
+        percentageBps: shareBps(row.salesPaise, totals.salesPaise),
+      })),
       totals,
     };
   }, readOnlyTx);
@@ -694,15 +843,33 @@ export function getPaymentReport(input: {
 }): Promise<PaymentReportResponse> {
   return getDb().transaction(async (tx) => {
     const { timezone, period } = await resolveContext(tx, input);
-    const { start, end } = boundaries(period.startDate, period.endDate, timezone);
-    const summary = await queryPaymentSummary(tx, period.startDate, period.endDate, timezone, input.paymentMethod);
-    const totalCollectionsPaise = summary.reduce((sum, row) => sum + row.amountPaise, 0);
-    const totalRecordCount = summary.reduce((sum, row) => sum + row.recordCount, 0);
+    const { start, end } = boundaries(
+      period.startDate,
+      period.endDate,
+      timezone,
+    );
+    const summary = await queryPaymentSummary(
+      tx,
+      period.startDate,
+      period.endDate,
+      timezone,
+      input.paymentMethod,
+    );
+    const totalCollectionsPaise = summary.reduce(
+      (sum, row) => sum + row.amountPaise,
+      0,
+    );
+    const totalRecordCount = summary.reduce(
+      (sum, row) => sum + row.recordCount,
+      0,
+    );
 
     const where = and(
       sql`${payments.recordedAt} >= ${start}`,
       sql`${payments.recordedAt} < ${end}`,
-      input.paymentMethod ? eq(payments.method, input.paymentMethod) : undefined,
+      input.paymentMethod
+        ? eq(payments.method, input.paymentMethod)
+        : undefined,
     );
 
     const [distinctRow] = await tx.execute<{ distinct_orders: string }>(sql`
@@ -712,22 +879,27 @@ export function getPaymentReport(input: {
         and (${input.paymentMethod ?? null}::public.payment_method is null or method = ${input.paymentMethod ?? null}::public.payment_method)
     `);
 
-    const [countRow] = await tx.select({ total: count() }).from(payments).where(where);
+    const [countRow] = await tx
+      .select({ total: count() })
+      .from(payments)
+      .where(where);
     const recorder = alias(profiles, "recorder");
-    const rows = await tx.select({
-      id: payments.id,
-      recordedAt: payments.recordedAt,
-      invoiceId: invoices.id,
-      invoiceNumber: invoices.invoiceNumber,
-      orderId: orders.id,
-      orderNumber: orders.orderNumber,
-      method: payments.method,
-      amountPaise: payments.amountPaise,
-      cashTenderedPaise: payments.cashTenderedPaise,
-      changePaise: payments.changePaise,
-      reference: payments.reference,
-      recordedByName: recorder.fullName,
-    }).from(payments)
+    const rows = await tx
+      .select({
+        id: payments.id,
+        recordedAt: payments.recordedAt,
+        invoiceId: invoices.id,
+        invoiceNumber: invoices.invoiceNumber,
+        orderId: orders.id,
+        orderNumber: orders.orderNumber,
+        method: payments.method,
+        amountPaise: payments.amountPaise,
+        cashTenderedPaise: payments.cashTenderedPaise,
+        changePaise: payments.changePaise,
+        reference: payments.reference,
+        recordedByName: recorder.fullName,
+      })
+      .from(payments)
       .innerJoin(invoices, eq(payments.invoiceId, invoices.id))
       .innerJoin(orders, eq(invoices.orderId, orders.id))
       .leftJoin(recorder, eq(payments.recordedBy, recorder.id))
@@ -741,8 +913,14 @@ export function getPaymentReport(input: {
       summary,
       totalCollectionsPaise,
       totalRecordCount,
-      distinctPaidOrders: toSafeInt(distinctRow?.distinct_orders, "distinctPaidOrders"),
-      rows: rows.map((row) => ({ ...row, recordedAt: row.recordedAt.toISOString() })),
+      distinctPaidOrders: toSafeInt(
+        distinctRow?.distinct_orders,
+        "distinctPaidOrders",
+      ),
+      rows: rows.map((row) => ({
+        ...row,
+        recordedAt: row.recordedAt.toISOString(),
+      })),
       page: input.page,
       pageSize: input.pageSize,
       total: countRow.total,
@@ -750,10 +928,17 @@ export function getPaymentReport(input: {
   }, readOnlyTx);
 }
 
-export function getTaxAndDiscountReport(input: { startDate?: string; endDate?: string }): Promise<TaxReportResponse> {
+export function getTaxAndDiscountReport(input: {
+  startDate?: string;
+  endDate?: string;
+}): Promise<TaxReportResponse> {
   return getDb().transaction(async (tx) => {
     const { timezone, period } = await resolveContext(tx, input);
-    const { start, end } = boundaries(period.startDate, period.endDate, timezone);
+    const { start, end } = boundaries(
+      period.startDate,
+      period.endDate,
+      timezone,
+    );
 
     const taxRows = await tx.execute<{
       tax_mode: "UNREGISTERED" | "INTRA_STATE" | "INTER_STATE";
@@ -816,9 +1001,18 @@ export function getTaxAndDiscountReport(input: { startDate?: string; endDate?: s
       where issued_at >= ${start} and issued_at < ${end}
     `);
 
-    const totalDiscountPaise = toSafeInt(invTotals?.total_discount_paise, "discountTotal");
-    const discountedOrders = toSafeInt(invTotals?.discounted_orders, "discountedOrders");
-    const eligibleMerchandiseSubtotalPaise = toSafeInt(invTotals?.eligible_merchandise_paise, "eligibleMerchandise");
+    const totalDiscountPaise = toSafeInt(
+      invTotals?.total_discount_paise,
+      "discountTotal",
+    );
+    const discountedOrders = toSafeInt(
+      invTotals?.discounted_orders,
+      "discountedOrders",
+    );
+    const eligibleMerchandiseSubtotalPaise = toSafeInt(
+      invTotals?.eligible_merchandise_paise,
+      "eligibleMerchandise",
+    );
 
     return {
       period,
@@ -837,24 +1031,48 @@ export function getTaxAndDiscountReport(input: { startDate?: string; endDate?: s
         sgstPaise: toSafeInt(invTotals?.sgst_paise, "taxTotalsSgst"),
         igstPaise: toSafeInt(invTotals?.igst_paise, "taxTotalsIgst"),
         taxPaise: toSafeInt(invTotals?.tax_paise, "taxTotalsTax"),
-        includedTaxPaise: toSafeInt(invTotals?.included_tax_paise, "taxTotalsIncluded"),
-        additionalTaxPaise: toSafeInt(invTotals?.additional_tax_paise, "taxTotalsAdditional"),
+        includedTaxPaise: toSafeInt(
+          invTotals?.included_tax_paise,
+          "taxTotalsIncluded",
+        ),
+        additionalTaxPaise: toSafeInt(
+          invTotals?.additional_tax_paise,
+          "taxTotalsAdditional",
+        ),
       },
       discounts: {
         totalDiscountPaise,
         discountedOrders,
-        completedOrders: toSafeInt(invTotals?.completed_orders, "discountCompletedOrders"),
-        averageDiscountPaise: computeAverageBill(totalDiscountPaise, discountedOrders),
+        completedOrders: toSafeInt(
+          invTotals?.completed_orders,
+          "discountCompletedOrders",
+        ),
+        averageDiscountPaise: computeAverageBill(
+          totalDiscountPaise,
+          discountedOrders,
+        ),
         eligibleMerchandiseSubtotalPaise,
-        discountRateBps: shareBps(totalDiscountPaise, eligibleMerchandiseSubtotalPaise),
+        discountRateBps: shareBps(
+          totalDiscountPaise,
+          eligibleMerchandiseSubtotalPaise,
+        ),
         byKind: {
           FIXED: {
             count: toSafeInt(invTotals?.fixed_count, "fixedDiscountCount"),
-            discountPaise: toSafeInt(invTotals?.fixed_discount_paise, "fixedDiscountAmount"),
+            discountPaise: toSafeInt(
+              invTotals?.fixed_discount_paise,
+              "fixedDiscountAmount",
+            ),
           },
           PERCENTAGE: {
-            count: toSafeInt(invTotals?.percentage_count, "percentageDiscountCount"),
-            discountPaise: toSafeInt(invTotals?.percentage_discount_paise, "percentageDiscountAmount"),
+            count: toSafeInt(
+              invTotals?.percentage_count,
+              "percentageDiscountCount",
+            ),
+            discountPaise: toSafeInt(
+              invTotals?.percentage_discount_paise,
+              "percentageDiscountAmount",
+            ),
           },
         },
       },
@@ -870,29 +1088,38 @@ export function getCancellationReport(input: {
 }): Promise<CancellationReportResponse> {
   return getDb().transaction(async (tx) => {
     const { timezone, period } = await resolveContext(tx, input);
-    const { start, end } = boundaries(period.startDate, period.endDate, timezone);
+    const { start, end } = boundaries(
+      period.startDate,
+      period.endDate,
+      timezone,
+    );
     const where = and(
       eq(orders.status, "CANCELLED"),
       sql`${orders.cancelledAt} >= ${start}`,
       sql`${orders.cancelledAt} < ${end}`,
     );
 
-    const [summaryRow] = await tx.execute<{ total: string; subtotal_paise: string }>(sql`
+    const [summaryRow] = await tx.execute<{
+      total: string;
+      subtotal_paise: string;
+    }>(sql`
       select count(*)::bigint as total, coalesce(sum(subtotal_paise), 0)::bigint as subtotal_paise
       from public.orders
       where status = 'CANCELLED' and cancelled_at >= ${start} and cancelled_at < ${end}
     `);
 
     const canceller = alias(profiles, "canceller");
-    const rows = await tx.select({
-      id: orders.id,
-      orderNumber: orders.orderNumber,
-      orderType: orders.orderType,
-      subtotalPaise: orders.subtotalPaise,
-      cancelledAt: orders.cancelledAt,
-      cancellationReason: orders.cancellationReason,
-      cancellerName: canceller.fullName,
-    }).from(orders)
+    const rows = await tx
+      .select({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        orderType: orders.orderType,
+        subtotalPaise: orders.subtotalPaise,
+        cancelledAt: orders.cancelledAt,
+        cancellationReason: orders.cancellationReason,
+        cancellerName: canceller.fullName,
+      })
+      .from(orders)
       .leftJoin(canceller, eq(orders.cancelledBy, canceller.id))
       .where(where)
       .orderBy(desc(orders.cancelledAt), desc(orders.id))
@@ -905,14 +1132,19 @@ export function getCancellationReport(input: {
       period,
       summary: {
         cancelledOrders: total,
-        cancelledSubtotalPaise: toSafeInt(summaryRow?.subtotal_paise, "cancellationSubtotal"),
+        cancelledSubtotalPaise: toSafeInt(
+          summaryRow?.subtotal_paise,
+          "cancellationSubtotal",
+        ),
       },
       rows: rows.map((row) => ({
         id: row.id,
         orderNumber: row.orderNumber,
         orderType: row.orderType,
         subtotalPaise: row.subtotalPaise,
-        cancelledAt: row.cancelledAt ? new Date(row.cancelledAt).toISOString() : "",
+        cancelledAt: row.cancelledAt
+          ? new Date(row.cancelledAt).toISOString()
+          : "",
         cancellationReason: row.cancellationReason ?? "",
         cancellerName: row.cancellerName,
       })),
