@@ -88,13 +88,17 @@ export function listStaff(input: { search: string; status: "all" | "active" | "i
   }, readOnlyTx);
 }
 
-async function lockActiveAdmins(tx: Tx) {
+async function lockActiveAdmins(tx: Tx, actorId: string) {
   const admins = await tx.select({ id: profiles.id })
     .from(profiles)
     .where(and(eq(profiles.role, "ADMIN"), eq(profiles.isActive, true)))
     .orderBy(asc(profiles.id))
     .for("update");
-  return admins.map((row) => row.id);
+  const ids = admins.map((row) => row.id);
+  if (!ids.includes(actorId)) {
+    throw new ApiError(403, "FORBIDDEN", "Your account no longer has Admin access.");
+  }
+  return ids;
 }
 
 export async function createStaffMember(actorId: string, input: CreateStaffInput): Promise<StaffMemberRow> {
@@ -124,6 +128,7 @@ export async function createStaffMember(actorId: string, input: CreateStaffInput
   const createdUserId = data.user.id;
   try {
     return await getDb().transaction(async (tx) => {
+      await lockActiveAdmins(tx, actorId);
       await tx.insert(profiles).values({
         id: createdUserId,
         fullName: input.fullName,
@@ -157,7 +162,7 @@ export async function createStaffMember(actorId: string, input: CreateStaffInput
 
 export function updateStaffMember(actorId: string, targetId: string, input: UpdateStaffInput): Promise<StaffMemberRow> {
   return getDb().transaction(async (tx) => {
-    const activeAdminIds = await lockActiveAdmins(tx);
+    const activeAdminIds = await lockActiveAdmins(tx, actorId);
     const [target] = await tx.select().from(profiles).where(eq(profiles.id, targetId)).for("update");
     if (!target) throw new ApiError(404, "STAFF_NOT_FOUND", "Staff account was not found.");
 
@@ -213,7 +218,7 @@ export function updateStaffMember(actorId: string, targetId: string, input: Upda
 
 export async function setStaffStatus(actorId: string, targetId: string, isActive: boolean): Promise<StaffMemberRow> {
   return getDb().transaction(async (tx) => {
-    const activeAdminIds = await lockActiveAdmins(tx);
+    const activeAdminIds = await lockActiveAdmins(tx, actorId);
     const [target] = await tx.select().from(profiles).where(eq(profiles.id, targetId)).for("update");
     if (!target) throw new ApiError(404, "STAFF_NOT_FOUND", "Staff account was not found.");
 

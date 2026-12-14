@@ -73,6 +73,31 @@ test("cashiers can manage own account but cannot access admin settings or staff 
   expect(me.role).toBe("CASHIER");
 });
 
+test("protected mutations enforce the JSON size and browser origin policy", async ({ page }) => {
+  await login(page, "CASHIER");
+  const url = "/api/account";
+  const before = await data<AccountProfile>(await page.request.get(url));
+  const response = await page.request.patch(url, {
+    headers: { Origin: "https://outside.example.test" },
+    data: { fullName: before.fullName },
+  });
+  expect(response.status()).toBe(403);
+  expect((await response.json()).error.code).toBe("CROSS_ORIGIN_REQUEST");
+
+  const oversized = await page.request.patch(url, { data: { fullName: "a".repeat(1024 * 1024) } });
+  expect(oversized.status()).toBe(413);
+  expect((await oversized.json()).error.code).toBe("PAYLOAD_TOO_LARGE");
+
+  const valid = await page.request.patch(url, {
+    headers: { Origin: new URL(page.url()).origin },
+    data: { fullName: before.fullName },
+  });
+  expect(await data<AccountProfile>(valid)).toEqual(before);
+  expect(valid.headers()["cache-control"]).toContain("no-store");
+  expect(valid.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(valid.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+});
+
 test("admin updates settings, preserves historical invoices, enforces disabled payments, and prevents lockout", async ({ page }) => {
   test.skip(!writing, "Set E2E_SETTINGS_WRITE=1 only on a disposable test database.");
   test.setTimeout(120_000);
@@ -145,21 +170,41 @@ test("admin updates settings, preserves historical invoices, enforces disabled p
   const b2 = await data<RestaurantSettingsState>(await req.patch("/api/settings/billing", {
     data: { version: g2.settings!.version, invoicePrefix: "RN", roundingMode: "nearest", roundingIncrementPaise: 100 },
   }));
-  const p2 = await data<RestaurantSettingsState>(await req.patch("/api/settings/payments", {
-    data: { version: b2.settings!.version, cashEnabled: true, upiEnabled: true, cardEnabled: false },
-  }));
-  expect(p2.settings!.enabledMethods).toEqual(["CASH", "UPI"]);
-
-  // Historical invoice remains unchanged
-  expect(await data<InvoiceDetail>(await req.get(`/api/invoices/${invoice.id}`))).toEqual(invoice);
-
-  // New order cannot settle with disabled CARD
-  const order2 = await data<OrderDetails>(await req.post("/api/orders", {
+  const createCheckoutOrder = async () => data<OrderDetails>(await req.post("/api/orders", {
     data: {
       createKey: randomUUID(), orderType: "DINE_IN",
       items: [{ menuItemId: item.id, variantId: null, quantity: 1, observed: { unitPricePaise: 10_000, taxRateBps: 500, taxInclusive: false } }],
     },
   }), 201);
+  const racingOrder = await createCheckoutOrder();
+  const racingPath = `/api/orders/${racingOrder.id}`;
+  const racingQuote = await data<BillPreview>(await req.post(`${racingPath}/billing/preview`, { data: { version: racingOrder.version } }));
+  expect(racingQuote.enabledMethods).toContain("CARD");
+  const [paymentChange, racingSettlement] = await Promise.all([
+    req.patch("/api/settings/payments", {
+      data: { version: b2.settings!.version, cashEnabled: true, upiEnabled: true, cardEnabled: false },
+    }),
+    req.post(`${racingPath}/settle`, { data: {
+      version: racingQuote.orderVersion, adjustments: racingQuote.adjustments, fingerprint: racingQuote.fingerprint,
+      settlementKey: randomUUID(), payments: [{ method: "CARD", amountPaise: racingQuote.bill.totals.grandTotalPaise, reference: "CARD-RACE" }],
+    } }),
+  ]);
+  const p2 = await data<RestaurantSettingsState>(paymentChange);
+  expect(p2.settings!.enabledMethods).toEqual(["CASH", "UPI"]);
+  if (racingSettlement.ok()) {
+    const settled = await data<InvoiceDetail>(racingSettlement);
+    expect(settled.payments).toMatchObject([{ method: "CARD", amountPaise: settled.grandTotalPaise }]);
+    expect((await data<OrderDetails>(await req.get(racingPath))).status).toBe("COMPLETED");
+  } else {
+    expect(racingSettlement.status()).toBe(409);
+    expect((await racingSettlement.json()).error.code).toBe("PREVIEW_STALE");
+    expect(await data<unknown[]>(await req.get(`${racingPath}/payments`))).toEqual([]);
+    expect((await data<OrderDetails>(await req.get(racingPath))).status).toBe("OPEN");
+  }
+
+  expect(await data<InvoiceDetail>(await req.get(`/api/invoices/${invoice.id}`))).toEqual(invoice);
+
+  const order2 = await createCheckoutOrder();
   const quote2 = await data<BillPreview>(await req.post(`/api/orders/${order2.id}/billing/preview`, { data: { version: order2.version } }));
   expect(quote2.enabledMethods).toEqual(["CASH", "UPI"]);
   const blocked = await req.post(`/api/orders/${order2.id}/settle`, {
@@ -169,6 +214,12 @@ test("admin updates settings, preserves historical invoices, enforces disabled p
     },
   });
   expect(blocked.status()).toBe(409);
+  expect((await blocked.json()).error.code).toBe("PAYMENT_METHOD_DISABLED");
+  const upiInvoice = await data<InvoiceDetail>(await req.post(`/api/orders/${order2.id}/settle`, { data: {
+    version: quote2.orderVersion, adjustments: quote2.adjustments, fingerprint: quote2.fingerprint,
+    settlementKey: randomUUID(), payments: [{ method: "UPI", amountPaise: quote2.bill.totals.grandTotalPaise, reference: "UPI-SETTINGS" }],
+  } }));
+  expect(upiInvoice.payments).toMatchObject([{ method: "UPI", amountPaise: upiInvoice.grandTotalPaise, reference: "UPI-SETTINGS" }]);
 
   // Staff self-protection check
   const staffList = await data<StaffListResponse>(await req.get("/api/staff"));
@@ -220,4 +271,33 @@ test("staff deactivation revokes a Cashier's current session through reactivatio
   await login(cashier, "CASHIER");
   expect((await cashier.request.get("/api/account")).status()).toBe(200);
   await cashier.close();
+});
+
+test("concurrent Admin demotions leave one authorized actor", async ({ page, browser }) => {
+  test.skip(!writing, "Set E2E_SETTINGS_WRITE=1 only on a disposable test database.");
+  await login(page, "ADMIN");
+  const peer = await browser.newPage();
+  try {
+    await login(peer, "CASHIER");
+    const admin = await data<AccountProfile>(await page.request.get("/api/account"));
+    const cashier = await data<AccountProfile>(await peer.request.get("/api/account"));
+    const updateRole = (actor: Page, target: AccountProfile, role: AccountProfile["role"]) =>
+      actor.request.patch("/api/staff/" + target.id, { data: { fullName: target.fullName, role } });
+    await data(await updateRole(page, cashier, "ADMIN"));
+    const [fromAdmin, fromPeer] = await Promise.all([
+      updateRole(page, cashier, "CASHIER"),
+      updateRole(peer, admin, "CASHIER"),
+    ]);
+    try {
+      expect([fromAdmin.status(), fromPeer.status()].sort()).toEqual([200, 403]);
+      const authority = fromAdmin.ok() ? page : peer;
+      const listed = await data<StaffListResponse>(await authority.request.get("/api/staff"));
+      expect(listed.activeAdminCount).toBe(1);
+    } finally {
+      if (fromPeer.ok()) await data(await updateRole(peer, admin, "ADMIN"));
+      if (!fromAdmin.ok()) await data(await updateRole(page, cashier, "CASHIER"));
+    }
+  } finally {
+    await peer.close();
+  }
 });

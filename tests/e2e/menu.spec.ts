@@ -78,6 +78,11 @@ test("admin menu API preserves records, rolls back variants and filters the cata
   test.setTimeout(120_000);
   await login(page, "ADMIN");
   const req = page.request;
+  const crossOrigin = await req.patch(items + "/00000000-0000-4000-8000-000000000099/archive", {
+    headers: { Origin: "https://outside.example.test" },
+  });
+  expect(crossOrigin.status()).toBe(403);
+  expect((await crossOrigin.json()).error.code).toBe("CROSS_ORIGIN_REQUEST");
   const categoryName = prefix + " Starters";
   const categoryId = await created(req, categories, { name: categoryName, description: null, sortOrder: 0 });
   expect((await req.post(categories, { data: { name: " " + categoryName.toUpperCase() + " ", description: null, sortOrder: 0 } })).status()).toBe(409);
