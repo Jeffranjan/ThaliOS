@@ -15,6 +15,7 @@ import {
   adjustmentsSchema, emptyAdjustments, paymentLabels, paymentMethods, settlementInput,
   type Adjustments, type BillPreview, type InvoiceDetail, type PaymentInput, type SettlementInput,
 } from "@/lib/billing/model";
+import type { PrintFormat } from "@/lib/billing/print";
 import { BillTotals } from "./bill-totals";
 import { PaymentSummary } from "./invoice";
 
@@ -52,7 +53,7 @@ const inputClass = "h-10 w-full rounded-md border bg-background px-2 text-sm";
 
 export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersion, onSettled, onProtected }: {
   order: CheckoutOrder;
-  defaultFormat?: "58mm" | "80mm";
+  defaultFormat?: PrintFormat;
   onClose: () => void;
   onVersion: (version: number) => void;
   onSettled: (result: InvoiceDetail) => void;
@@ -79,6 +80,8 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
   const unreconciled = draft !== null && (!proposed.success || !saved || !sameAdjustments(proposed.data, saved.adjustments));
   const active = saved && !unreconciled && !preview.isFetching && !preview.isError ? saved : null;
   const payable = saved?.bill.totals.grandTotalPaise ?? 0;
+  const availableMethods = saved?.enabledMethods?.length ? saved.enabledMethods : [...paymentMethods];
+  const primaryMethod = availableMethods[0] ?? "CASH";
   const locked = busy || !!uncertain;
   const paying = reviewed !== null || !!uncertain;
 
@@ -122,8 +125,11 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
     setMode(value);
     setError("");
     if (currentPayable === 0) setAllocations([]);
-    else if (value === "SPLIT") setAllocations([newAllocation("CASH"), newAllocation("UPI")]);
-    else setAllocations([newAllocation(value, decimal(currentPayable))]);
+    else if (value === "SPLIT") {
+      const first = availableMethods[0] ?? "CASH";
+      const second = availableMethods[1] ?? first;
+      setAllocations([newAllocation(first), newAllocation(second)]);
+    } else setAllocations([newAllocation(value, decimal(currentPayable))]);
   }
 
   function patchAllocation(key: string, change: Partial<Allocation>) {
@@ -160,7 +166,7 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
       if (err instanceof OrderRequestError && err.status < 500) {
         setUncertain(null);
         setError(err.message);
-        if (["PREVIEW_STALE", "VERSION_CONFLICT", "ORDER_CLOSED"].includes(err.code)) {
+        if (["PREVIEW_STALE", "VERSION_CONFLICT", "ORDER_CLOSED", "PAYMENT_METHOD_DISABLED"].includes(err.code)) {
           setReviewed(null);
           void preview.refetch();
         }
@@ -184,7 +190,8 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
   const remaining = payable - allocated;
   const openPreview = () => {
     if (active) {
-      if (!allocations.length || (payable === 0 && allocations.length)) switchPayment("CASH");
+      const hasDisabled = allocations.some((row) => !availableMethods.includes(row.method));
+      if (!allocations.length || (payable === 0 && allocations.length) || hasDisabled) switchPayment(primaryMethod);
       else if (mode !== "SPLIT") setAllocations((rows) => rows.map((row) => ({ ...row, amount: decimal(payable) })));
       setReviewed(active.fingerprint);
       setError("");
@@ -260,7 +267,7 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
             </div>
             {payable === 0 ? <p className="text-sm text-muted-foreground">No payment is needed for this zero-value bill.</p> : <>
               <div className="grid grid-cols-4 gap-1 rounded-md bg-muted p-1" aria-label="Payment method">
-                {([...paymentMethods, "SPLIT"] as const).map((method) => <Button key={method} className="px-1 sm:px-2" size="sm"
+                {([...availableMethods, "SPLIT"] as const).map((method) => <Button key={method} className="px-1 sm:px-2" size="sm"
                   variant={method === mode ? "outline" : "ghost"} aria-pressed={method === mode} disabled={locked}
                   onClick={() => switchPayment(method)}>{method === "SPLIT" ? "Split" : paymentLabels[method]}</Button>)}
               </div>
@@ -273,9 +280,9 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
                     {mode === "SPLIT" && <div className="flex items-end gap-2">
                       <label className="grid flex-1 gap-1">Method{suffix}
                         <select className={inputClass} value={allocation.method} disabled={locked} onChange={(event) => {
-                          const method = paymentMethods.find((value) => value === event.target.value);
+                          const method = availableMethods.find((value) => value === event.target.value);
                           if (method) patchAllocation(allocation.key, { method, tendered: "", reference: "" });
-                        }}>{paymentMethods.map((method) => <option key={method} value={method}>{paymentLabels[method]}</option>)}</select>
+                        }}>{availableMethods.map((method) => <option key={method} value={method}>{paymentLabels[method]}</option>)}</select>
                       </label>
                       <Button size="icon" variant="outline" aria-label={"Remove allocation" + suffix} disabled={locked || allocations.length === 1}
                         onClick={() => setAllocations((rows) => rows.filter(({ key }) => key !== allocation.key))}><Trash2 /></Button>
@@ -303,7 +310,7 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
                 })}
               </div>
               {mode === "SPLIT" && <Button variant="outline" size="sm" disabled={locked || allocations.length >= 12}
-                onClick={() => setAllocations((rows) => [...rows, newAllocation("CASH", remaining > 0 ? decimal(remaining) : "")])}><Plus /> Add allocation</Button>}
+                onClick={() => setAllocations((rows) => [...rows, newAllocation(primaryMethod, remaining > 0 ? decimal(remaining) : "")])}><Plus /> Add allocation</Button>}
               <p className={remaining < 0 ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
                 {remaining < 0 ? "Over allocated " : "Remaining "}{formatPrice(Math.abs(remaining))}
               </p>

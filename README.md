@@ -22,8 +22,9 @@ Set the values in `.env.local` using the Supabase **Connect** panel. Next.js als
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key, beginning with `sb_publishable_` |
 | `DATABASE_URL` | Server-only PostgreSQL transaction pooler URI, normally port 6543 |
 | `MIGRATION_DATABASE_URL` | Separate server-only session pooler or direct URI for the migration operator |
+| `SUPABASE_SECRET_KEY` | Optional server-only secret key (`sb_secret_...` or `service_role`) required only for Admin staff provisioning in `/settings` |
 
-URL-encode special characters in database passwords. Keep actual values in ignored env files or your deployment?s secret store. Use TLS for hosted PostgreSQL. Supabase service-role and secret API keys are unnecessary.
+URL-encode special characters in database passwords. Keep actual values in ignored env files or your deployment?s secret store. Use TLS for hosted PostgreSQL. `SUPABASE_SECRET_KEY` is needed only on the server for creating new staff accounts from Settings.
 
 ## Database migrations
 
@@ -37,7 +38,7 @@ supabase db push "--remote=$env:MIGRATION_DATABASE_URL"
 supabase migration list "--remote=$env:MIGRATION_DATABASE_URL"
 ```
 
-The first migration creates `profiles`, `restaurant_settings` and `audit_logs`. The menu migration adds categories, items and portion variants. The POS migration adds orders, historical lines and the order number sequence. The billing migration adds restaurant billing tax settings, order billing adjustments, `invoice_counters`, immutable `invoices` and `payments`. The reporting migration adds non-destructive reporting indexes. SQL in `supabase/migrations` is authoritative. Drizzle Kit provides schema tooling. Review subsequent DDL before allowing a database migration.
+The first migration creates `profiles`, `restaurant_settings` and `audit_logs`. The menu migration adds categories, items and portion variants. The POS migration adds orders, historical lines and the order number sequence. The billing migration adds restaurant billing tax settings, order billing adjustments, `invoice_counters`, immutable `invoices` and `payments`. The reporting migration adds non-destructive reporting indexes. The settings migration adds `receipt_default_format`, enabled payment flags, and `version` to `restaurant_settings`. SQL in `supabase/migrations` is authoritative. Drizzle Kit provides schema tooling. Review subsequent DDL before allowing a database migration.
 
 ## Provision the first Admin
 

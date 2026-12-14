@@ -32,7 +32,7 @@ export function PaymentSummary({ payments }: { payments: RecordedPayment[] }) {
   </ul>;
 }
 
-export function CompletedOrderInvoice({ id, defaultFormat = "80mm" }: { id: string; defaultFormat?: "58mm" | "80mm" }) {
+export function CompletedOrderInvoice({ id, defaultFormat = "80mm" }: { id: string; defaultFormat?: PrintFormat }) {
   const query = useQuery({ queryKey: ["billing", "order-invoice", id],
     queryFn: () => orderRequest<InvoiceDetail>("/" + id + "/invoice"), retry: false });
   if (query.isPending) return <p role="status" className="text-sm text-muted-foreground">Loading completed bill…</p>;

@@ -14,6 +14,7 @@ ThaliOS is a single-outlet modular monolith using the Next.js App Router. Reposi
 | `lib/orders`, `components/orders`                          | POS cart, order history, transactional order services and snapshot contracts |
 | `lib/billing`, `components/billing`                        | Deterministic billing engine, preview, settlement, payments, invoices & print |
 | `lib/reports`, `components/reports`                        | Admin dashboard, sales/item/category/payment/tax/cancellation reports & CSV   |
+| `lib/settings`, `lib/staff`, `components/settings`         | Restaurant configuration, staff provisioning/access, audit viewer & account  |
 | `supabase/migrations`                                      | Authoritative, reviewable Postgres DDL and access policies                   |
 | `tests`, `docs`                                            | Verification and operating conventions                                       |
 
@@ -24,6 +25,7 @@ Next.js Proxy renews Supabase Auth cookies and marks auth responses private. The
 | Route                                      | Admin                                              | Cashier            |
 | ------------------------------------------ | -------------------------------------------------- | ------------------ |
 | Dashboard, Menu, Sales & Reports, Settings | Yes                                                | No                 |
+| Account (`/account`)                       | Yes                                                | Yes                |
 | Point of Sale, Orders                      | Yes                                                | Yes                |
 | Invoices (`/invoices/[id]`, `.../print`)   | Yes                                                | Yes                |
 | `GET /api/auth/me`                         | Own active profile                                 | Own active profile |
@@ -32,6 +34,8 @@ Next.js Proxy renews Supabase Auth cookies and marks auth responses private. The
 | Order APIs                                 | List, create, edit open orders, cancel open orders | Same               |
 | Billing & invoice APIs                     | Preview, adjust, settle open orders, view invoices | Same               |
 | Dashboard & reports APIs                   | Aggregated sales, items, payments, taxes & CSV     | No                 |
+| Settings & staff APIs                      | Restaurant profile, tax, billing, receipts, staff  | No                 |
+| Account APIs (`/api/account`, `/password`) | View/edit own name, change own password            | Same               |
 
 Privileged Postgres access runs only on the server and may bypass RLS. Perform checks before business reads and writes. The only client table grant is authenticated read of the user’s own active profile. Profiles cannot be changed by clients. Restaurant settings and audit logs have RLS and no client grants. Keep logs free of raw request bodies, provider messages, credentials and tokens.
 
@@ -48,6 +52,8 @@ Order mutations use transactions and preserve historical menu snapshots. An acto
 Billing previews and transactional settlements share one deterministic billing engine using integer paise and basis points. Settlement locks the open order, verifies the reviewed bill fingerprint, allocates a financial-year invoice number, persists an immutable invoice snapshot and payment rows, transitions the order to `COMPLETED` and enforces idempotency with an actor-scoped settlement key. See [billing, payments and invoice generation](BILLING.md) for calculation rules, triggers and API contracts, and [invoice presentation and receipt printing](PRINTING.md) for the 58mm, 80mm and A4 browser print workflow.
 
 Dashboard KPIs and Sales & Reports aggregate directly in PostgreSQL from immutable `invoices`, `payments`, and `orders` snapshots using restaurant-local business-date boundaries without separate analytics tables or join multiplication. See [dashboard and sales reports](REPORTS.md) for metric definitions, SQL strategies, and CSV export rules.
+
+Restaurant settings (`restaurant_settings` singleton `id = 1`) use optimistic `version` checks, section-specific audited mutations, and live consumption across menu defaults, checkout payment methods, invoice numbering, and receipt preferences without altering issued invoices. Staff provisioning uses server-only `SUPABASE_SECRET_KEY` when creating Auth accounts, while role/status enforcement and transactional lockout protection run against `public.profiles`. See [restaurant settings and staff management](SETTINGS.md).
 
 ## Request contracts
 

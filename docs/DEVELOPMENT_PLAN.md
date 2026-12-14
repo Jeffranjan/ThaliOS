@@ -35,8 +35,13 @@
 - Implement Admin-only `/dashboard` (KPIs, trend chart, payment/order-type distributions, top items, recent transactions, and live open orders) and `/reports` (Overview, Daily Sales, Items, Categories, Payments, Taxes & Discounts, Cancellations, and sanitized CSV exports) from PostgreSQL aggregations on immutable Phase 3–4 records.
 - Review and apply the [reporting indexes migration](REPORTS.md#database-indexes) via the Supabase CLI workflow.
 
+## Phase 7 restaurant settings and staff management
+
+- Implement Admin-only `/settings` (General, Tax & Billing, Receipts & Printing with sample preview, Payments, Staff & Access, My Account, and Audit Log) and staff-accessible `/account` for own profile and password updates.
+- Enforce enabled payment methods in checkout and settlement fingerprint verification, enforce transactional last-Admin lockout protection, and review/apply the [settings migration](SETTINGS.md#migration).
+
 ## Later phases
 
-Add the restaurant settings UI (Phase 7) for restaurant profile, GST mode, invoice prefix, rounding, and receipt preferences. Keep the financial rules in the architecture and billing documents throughout those phases.
+Proceed to Phase 8 comprehensive testing, security audit, and deployment readiness checks across all modules.
 
 Deferred scope includes tables and floor plans, kitchen displays, inventory and recipes, multi-tenancy and multiple outlets, offline sync, payment gateways, delivery integrations, CRM, loyalty and realtime infrastructure.

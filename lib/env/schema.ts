@@ -16,6 +16,11 @@ export const databaseEnvSchema = z.object({
   MIGRATION_DATABASE_URL: databaseUrl.optional(),
 });
 
+export const adminAuthEnvSchema = z.object({
+  NEXT_PUBLIC_SUPABASE_URL: z.url({ protocol: /^https?$/ }),
+  SUPABASE_SECRET_KEY: z.string().min(20),
+});
+
 export function readEnv<T>(schema: z.ZodType<T>, values: object): T {
   const result = schema.safeParse(values);
   if (!result.success) {

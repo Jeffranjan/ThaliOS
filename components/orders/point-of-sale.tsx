@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useWorkspaceGuard } from "@/components/layouts/workspace-navigation";
 import { CheckoutSheet, type CheckoutOrder } from "@/components/billing/checkout";
 import { Button } from "@/components/ui/button";
+import type { PrintFormat } from "@/lib/billing/print";
 import { formatPrice } from "@/lib/menu/model";
 import { createCart, orderLineInput, type CartLine } from "@/lib/orders/cart";
 import { catalogSnapshot, createOrderInput, updateOrderInput, type OrderDetails, type PriceChange } from "@/lib/orders/model";
@@ -24,7 +25,7 @@ function taxDescription(snapshot: PriceChange["current"]) {
 }
 
 export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
-  initial?: OrderDetails; initialError?: string; defaultFormat?: "58mm" | "80mm";
+  initial?: OrderDetails; initialError?: string; defaultFormat?: PrintFormat;
 }) {
   const [cart] = useState(() => {
     const store = createCart();

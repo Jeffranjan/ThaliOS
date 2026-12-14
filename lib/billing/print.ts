@@ -15,7 +15,7 @@ export const currencyDisplays = ["symbol", "code"] as const;
 export type CurrencyDisplay = (typeof currencyDisplays)[number];
 
 export type ReceiptPreferences = {
-  defaultFormat: "58mm" | "80mm";
+  defaultFormat: PrintFormat;
   receiptHeader: string | null;
   receiptFooter: string | null;
 };
@@ -28,7 +28,7 @@ export const defaultReceiptPreferences: ReceiptPreferences = {
 
 export function resolvePrintFormat(
   raw: string | string[] | undefined,
-  defaultFormat: "58mm" | "80mm" = "80mm",
+  defaultFormat: PrintFormat = "80mm",
 ): { format: PrintFormat; invalid: boolean } {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (value === undefined || value === "") return { format: defaultFormat, invalid: false };

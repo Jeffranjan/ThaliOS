@@ -3,7 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, ChevronUp, ClipboardList, LayoutDashboard, LogOut, ReceiptText, Settings, Utensils } from "lucide-react";
+import { BarChart3, ChevronUp, ClipboardList, LayoutDashboard, LogOut, ReceiptText, Settings, UserRound, Utensils } from "lucide-react";
 import { Brand } from "@/components/shared/brand";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
@@ -73,6 +73,11 @@ function Navigation({ staff }: { staff: Staff }) {
               <DropdownMenuContent side={isMobile ? "top" : "right"} align="end" className="w-56">
                 <DropdownMenuLabel className="truncate">{staff.fullName}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/account" onNavigate={(event) => { if (!canNavigate("/account")) event.preventDefault(); }}>
+                    <UserRound aria-hidden="true" /> My account
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => { if (canNavigate("/login")) logoutForm.current?.requestSubmit(); }}>
                   <LogOut aria-hidden="true" /> Sign out
                 </DropdownMenuItem>

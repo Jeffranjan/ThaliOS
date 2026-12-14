@@ -6,13 +6,14 @@ import { auditLogs, invoiceCounters, invoices, orders, payments, restaurantSetti
 import { getDb } from "@/drizzle/db";
 import { ApiError } from "@/lib/api/http";
 import { lockOpenOrder, readLines } from "@/lib/orders/service";
+import { enabledPaymentMethods } from "@/lib/settings/service";
 import { applyPayments, BillingError, calculateBill, invoiceNumber, invoiceYear } from "./calculate";
 import {
   adjustmentsSchema, billPolicySchema, emptyAdjustments, invoiceSnapshotSchema,
   type Adjustments, type BillPolicy, type BillPreview, type InvoiceDetail, type PreviewInput,
   type RecordedPayment, type SaveAdjustmentsInput, type SettlementInput,
 } from "./model";
-import { defaultReceiptPreferences, type ReceiptPreferences } from "./print";
+import { defaultReceiptPreferences, type PrintFormat, type ReceiptPreferences } from "./print";
 
 type Tx = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
 type LockedOrder = Awaited<ReturnType<typeof lockOpenOrder>>;
@@ -34,7 +35,7 @@ function enforce<T>(calculate: () => T): T {
   }
 }
 
-async function policyFor(tx: Tx, lock: boolean): Promise<BillPolicy> {
+async function policyFor(tx: Tx, lock: boolean) {
   const query = tx.select().from(restaurantSettings).where(eq(restaurantSettings.id, 1));
   const [setting] = lock ? await query.for("share") : await query;
   if (!setting?.billingTaxMode) {
@@ -55,7 +56,11 @@ async function policyFor(tx: Tx, lock: boolean): Promise<BillPolicy> {
   if (!normalized.success) {
     throw new ApiError(409, "BILLING_SETUP_INVALID", "Billing settings are invalid. Ask an Admin to review invoice identity, taxes and rounding.");
   }
-  return normalized.data;
+  const enabledMethods = enabledPaymentMethods(setting);
+  if (!enabledMethods.length) {
+    throw new ApiError(409, "BILLING_SETUP_INVALID", "At least one payment method must be enabled in settings.");
+  }
+  return { policy: normalized.data, enabledMethods };
 }
 
 function ensureOpen(status: LockedOrder["status"], version: number, expected: number) {
@@ -65,7 +70,7 @@ function ensureOpen(status: LockedOrder["status"], version: number, expected: nu
 
 async function buildQuote(tx: Tx, order: Pick<LockedOrder, "id" | "version" | "subtotalPaise" | "orderType" | "billingAdjustments">,
   adjustments: Adjustments | undefined, lockSettings: boolean) {
-  const policy = await policyFor(tx, lockSettings);
+  const { policy, enabledMethods } = await policyFor(tx, lockSettings);
   const normalized = adjustments ?? adjustmentsSchema.parse(order.billingAdjustments ?? emptyAdjustments);
   const saved = await readLines(tx, order.id);
   const items = saved.map(({
@@ -77,12 +82,12 @@ async function buildQuote(tx: Tx, order: Pick<LockedOrder, "id" | "version" | "s
   if (bill.totals.merchandiseSubtotalPaise !== order.subtotalPaise) {
     throw new ApiError(409, "ORDER_TOTAL_MISMATCH", "Saved order totals do not match its items. Reload the order before billing.");
   }
-  const fingerprint = digest({ schemaVersion: 1, orderId: order.id, orderVersion: order.version, adjustments: normalized, policy, bill });
+  const fingerprint = digest({ schemaVersion: 1, orderId: order.id, orderVersion: order.version, adjustments: normalized, policy, enabledMethods, bill });
   const preview: BillPreview = {
     orderId: order.id, orderVersion: order.version, adjustments: normalized, fingerprint, bill,
-    taxMode: policy.issuer.taxMode, packagingTax: policy.packagingTax, deliveryTax: policy.deliveryTax,
+    taxMode: policy.issuer.taxMode, packagingTax: policy.packagingTax, deliveryTax: policy.deliveryTax, enabledMethods,
   };
-  return { preview, policy };
+  return { preview, policy, enabledMethods };
 }
 
 export function previewBill(id: string, input: PreviewInput) {
@@ -157,13 +162,18 @@ export function getInvoice(id: string, column: "id" | "orderId") {
 
 export async function getReceiptPreferences(): Promise<ReceiptPreferences> {
   const [setting] = await getDb().select({
+    receiptDefaultFormat: restaurantSettings.receiptDefaultFormat,
     receiptPaperMm: restaurantSettings.receiptPaperMm,
     receiptHeader: restaurantSettings.receiptHeader,
     receiptFooter: restaurantSettings.receiptFooter,
   }).from(restaurantSettings).where(eq(restaurantSettings.id, 1));
   if (!setting) return defaultReceiptPreferences;
+  const defaultFormat: PrintFormat =
+    setting.receiptDefaultFormat === "58mm" || setting.receiptDefaultFormat === "80mm" || setting.receiptDefaultFormat === "a4"
+      ? setting.receiptDefaultFormat
+      : setting.receiptPaperMm === 58 ? "58mm" : "80mm";
   return {
-    defaultFormat: setting.receiptPaperMm === 58 ? "58mm" : "80mm",
+    defaultFormat,
     receiptHeader: setting.receiptHeader?.trim() || null,
     receiptFooter: setting.receiptFooter?.trim() || null,
   };
@@ -201,9 +211,13 @@ export function settleOrder(actor: { id: string; fullName: string }, id: string,
     }
 
     const order = await lockOpenOrder(tx, id, input.version);
-    const { policy, preview } = await buildQuote(tx, order, input.adjustments, true);
+    const { policy, preview, enabledMethods } = await buildQuote(tx, order, input.adjustments, true);
     if (preview.fingerprint !== input.fingerprint) {
       throw new ApiError(409, "PREVIEW_STALE", "The bill or billing settings changed. Review a fresh preview before completing payment.");
+    }
+    const allowed = new Set(enabledMethods);
+    if (input.payments.some((payment) => !allowed.has(payment.method))) {
+      throw new ApiError(409, "PAYMENT_METHOD_DISABLED", "A selected payment method is disabled in restaurant settings. Review available payment methods before settling.");
     }
     const grandTotalPaise = preview.bill.totals.grandTotalPaise;
     const allocations = enforce(() => applyPayments(grandTotalPaise, input.payments));

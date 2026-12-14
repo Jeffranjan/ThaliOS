@@ -106,6 +106,7 @@ export type InvoiceSnapshot = z.output<typeof invoiceSnapshotSchema>;
 export type BillPreview = {
   orderId: string; orderVersion: number; fingerprint: string; adjustments: Adjustments; bill: Bill;
   taxMode: BillPolicy["issuer"]["taxMode"]; packagingTax: BillPolicy["packagingTax"]; deliveryTax: BillPolicy["deliveryTax"];
+  enabledMethods: Array<(typeof paymentMethods)[number]>;
 };
 export type RecordedPayment = {
   id: string; method: typeof paymentMethods[number]; amountPaise: number; reference: string | null;

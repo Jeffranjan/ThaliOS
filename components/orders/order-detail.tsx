@@ -6,12 +6,13 @@ import { ArrowLeft } from "lucide-react";
 import { CompletedOrderInvoice } from "@/components/billing/invoice";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/menu/model";
+import type { PrintFormat } from "@/lib/billing/print";
 import { orderTypeLabels } from "@/lib/orders/model";
 import { CancelOrderButton } from "./cancel-order";
 import { orderMessage, orderTime, useOrderDetail } from "./order-client";
 import { OrderStatusBadge } from "./order-history";
 
-export function OrderDetail({ id, defaultFormat = "80mm" }: { id: string; defaultFormat?: "58mm" | "80mm" }) {
+export function OrderDetail({ id, defaultFormat = "80mm" }: { id: string; defaultFormat?: PrintFormat }) {
   const query = useOrderDetail(id);
   if (query.isPending) return <p role="status">Loading order details…</p>;
   if (query.isError) return <div className="space-y-3">
