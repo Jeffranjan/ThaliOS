@@ -42,7 +42,7 @@ Order edits and cancellations acquire the same row lock before checking status a
 
 ## Workspace and boundaries
 
-TanStack Query manages the catalog, listings and order detail cache. Zustand holds the current in-memory cart. Saving replaces it with server-confirmed data. The workspace prompts before leaving via its navigation or when reloading with unsaved changes, subject to browser support. Browser-persisted drafts and shortcuts are deferred. If a tab closes after an ambiguous save, check Orders for the saved order before starting it again.
+TanStack Query manages the catalog, listings and order detail cache. Zustand holds the current in-memory cart. Saving replaces it with server-confirmed data. Leaving POS via workspace navigation or discarding unsaved edits triggers a non-blocking Sonner confirmation toast (`Discard & leave`, `Discard & reload`, etc.), while closing or refreshing the browser tab uses `beforeunload` where supported. Browser-persisted drafts and shortcuts are deferred. If a tab closes after an ambiguous save, check Orders for the saved order before starting it again.
 
 Phase 4 owns settlement, tax calculation, discounts, charges, rounding, payments, completion and invoices. Phase 3 has no completion action.
 

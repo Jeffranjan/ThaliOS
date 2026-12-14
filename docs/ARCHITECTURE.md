@@ -4,11 +4,11 @@ ThaliOS is a single-outlet modular monolith using the Next.js App Router. Reposi
 
 | Directory                                                  | Responsibility                                                               |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `app/(auth)`, `app/(workspace)`                            | App Router screens, protected layouts and placeholder modules                |
+| `app/(auth)`, `app/(workspace)`                            | App Router screens and protected workspace routes                            |
 | `app/api`                                                  | Explicit HTTP endpoints                                                      |
-| `components/ui`, `components/shared`, `components/layouts` | shadcn primitives, shared presentation and workspace shell                   |
-| `components/providers`                                     | Per-app TanStack Query client and Sonner                                     |
-| `lib/auth`, `lib/env`, `lib/api`                           | Staff access, environment validation and HTTP contracts                      |
+| `components/ui`, `components/shared`, `components/layouts` | shadcn primitives, shared presentation, theme toggle, and workspace shell    |
+| `components/providers`                                     | `next-themes` provider, Motion `MotionConfig`, TanStack Query, and Sonner    |
+| `lib/auth`, `lib/env`, `lib/api`, `lib/motion.ts`          | Staff access, environment validation, HTTP contracts, and motion tokens      |
 | `lib/supabase`, `drizzle`, `db/schema`                     | SSR clients, pooled server access and typed table mappings                   |
 | `lib/menu`, `components/menu`                              | Menu validation, queries, audited mutations and Admin presentation           |
 | `lib/orders`, `components/orders`                          | POS cart, order history, transactional order services and snapshot contracts |
@@ -60,3 +60,8 @@ Restaurant settings (`restaurant_settings` singleton `id = 1`) use optimistic `v
 Success responses use `{ success: true, data }`. Errors use `{ success: false, error: { code, message } }` with optional structured `details`. Validate external input with Zod and use the reusable API helpers for errors and authentication. Never return stack traces or database/provider errors.
 
 Future money values use integer paise or exact decimals. Final financial calculations belong on the server. Mutations must be transactional, settlement idempotent, historical price and tax snapshots retained, and finalized invoices protected from silent edits and deletion.
+
+## Theme, motion and interaction architecture
+
+- **Theme system**: `next-themes` (`attribute="class"`, `defaultTheme="system"`, `enableSystem`, `disableTransitionOnChange`) drives Light and Warm Charcoal Dark (`#171615` / `#1c1a18` / `#23211f` / `#292623`) CSS custom properties in `app/globals.css`. `ThemeToggle` sits in the workspace header and on `/login` without altering Zustand cart state, TanStack Query caches, or navigation guards. Printable invoices (`ThermalReceipt`, `A4Invoice`) and `@media print` rules force paper-white `#ffffff` backgrounds and `#000000` text regardless of active UI theme.
+- **Motion and notifications**: Shared durations and controlled springs live in `lib/motion.ts`, wrapped at the root by `<MotionConfig reducedMotion="user">` alongside CSS `@media (prefers-reduced-motion: reduce)` and `@media print` transition overrides. POS interactions prioritize immediate local feedback (card tap compression, `justAddedId` highlight, `layoutId` active pills, and `AnimatePresence` cart line transitions) without delaying state updates, while Sonner toasts (`components/ui/sonner.tsx`) surface consequential saves, settlements, errors, and non-blocking unsaved-change confirmation actions (`Discard & leave`, `Discard & switch`, `Discard & reload`).

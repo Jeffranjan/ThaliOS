@@ -40,8 +40,12 @@
 - Implement Admin-only `/settings` (General, Tax & Billing, Receipts & Printing with sample preview, Payments, Staff & Access, My Account, and Audit Log) and staff-accessible `/account` for own profile and password updates.
 - Enforce enabled payment methods in checkout and settlement fingerprint verification, enforce transactional last-Admin lockout protection, and review/apply the [settings migration](SETTINGS.md#migration).
 
-## Later phases
+## Phase 8, UI polish and Phase 9 deployment
 
-Proceed to Phase 8 comprehensive testing, security audit, and deployment readiness checks across all modules.
+- Completed Phase 8 hardening, security review, PostgreSQL-backed Playwright verification, and operational release gating documented in [release readiness](RELEASE_READINESS.md).
+- Added application-wide Motion micro-interactions (`lib/motion.ts`, tactile POS catalog/cart/checkout feedback, reduced-motion and print safety), collapsible icon-rail sidebar alignment, Sonner toast coverage and action confirmations, and the Warm Charcoal Light/Dark/System theme system (`next-themes` + semantic CSS tokens).
+- Prepared Phase 9 production deployment workflow for Vercel (Transaction pooler `DATABASE_URL` port `6543`) + Supabase Auth + GitHub as documented in [README.md](../README.md#production-deployment-vercel--supabase).
+
+## Deferred scope
 
 Deferred scope includes tables and floor plans, kitchen displays, inventory and recipes, multi-tenancy and multiple outlets, offline sync, payment gateways, delivery integrations, CRM, loyalty and realtime infrastructure.
