@@ -2,6 +2,7 @@
 "use client";
 
 import { ChevronDown, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { useStore } from "zustand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,7 +42,12 @@ export function CartPanel({ cart, busy, locked, needsReview, onSave, onCheckout,
       <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" aria-label="Order type">
         {orderTypes.map((type) => <Button key={type} type="button" size="sm" disabled={editDisabled}
           variant={state.metadata.orderType === type ? "outline" : "ghost"}
-          className="px-1 sm:px-2" aria-pressed={state.metadata.orderType === type} onClick={() => state.setMetadata({ orderType: type })}>{orderTypeLabels[type]}</Button>)}
+          className="px-1 sm:px-2" aria-pressed={state.metadata.orderType === type} onClick={() => {
+            if (state.metadata.orderType !== type) {
+              state.setMetadata({ orderType: type });
+              toast.info("Order type: " + orderTypeLabels[type], { id: "pos-order-type", duration: 1400 });
+            }
+          }}>{orderTypeLabels[type]}</Button>)}
       </div>
       <details className="group rounded-lg border text-sm">
         <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 font-medium">
@@ -75,7 +81,10 @@ export function CartPanel({ cart, busy, locked, needsReview, onSave, onCheckout,
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1">
               <Button variant="outline" size="icon" className="size-10" aria-label={"Decrease " + name} disabled={editDisabled}
-                onClick={() => state.quantity(line.key, line.quantity - 1)}><Minus /></Button>
+                onClick={() => {
+                  if (line.quantity <= 1) toast.info("Removed " + name + " from cart.", { id: "pos-cart-update", duration: 1500 });
+                  state.quantity(line.key, line.quantity - 1);
+                }}><Minus /></Button>
               <span className="min-w-8 text-center text-sm tabular-nums" aria-label={"Quantity for " + name}>{line.quantity}</span>
               <Button variant="outline" size="icon" className="size-10" aria-label={"Increase " + name}
                 title={!current && !restoring ? "Currently unavailable to add" : undefined}
@@ -86,7 +95,10 @@ export function CartPanel({ cart, busy, locked, needsReview, onSave, onCheckout,
                 }}><Plus /></Button>
             </div>
             <Button variant="ghost" size="icon" className="size-10 text-muted-foreground hover:text-destructive"
-              aria-label={"Remove " + name} disabled={editDisabled} onClick={() => state.quantity(line.key, 0)}><Trash2 /></Button>
+              aria-label={"Remove " + name} disabled={editDisabled} onClick={() => {
+                state.quantity(line.key, 0);
+                toast.info("Removed " + name + " from cart.", { id: "pos-cart-update", duration: 1500 });
+              }}><Trash2 /></Button>
           </div>
           <Input value={line.notes} maxLength={500} disabled={editDisabled} aria-label={"Notes for " + name}
             placeholder="Item notes" onChange={(event) => state.notes(line.key, event.target.value)} />

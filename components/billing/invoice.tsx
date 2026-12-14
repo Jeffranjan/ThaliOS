@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileDown, Printer } from "lucide-react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { orderMessage, orderRequest, orderTime, workspaceRequest } from "@/components/orders/order-client";
@@ -65,7 +66,7 @@ export function InvoiceView({ id, preferences = defaultReceiptPreferences }: { i
   if (query.isPending) return <p role="status">Loading invoice…</p>;
   if (query.isError) return <div className="space-y-3"><p role="alert" className="text-destructive">{orderMessage(query.error)}</p>
     <div className="flex flex-wrap gap-2">
-      <Button variant="outline" onClick={() => void query.refetch()}>Retry</Button>
+      <Button variant="outline" onClick={() => void query.refetch().then((res) => { if (res.isError) toast.error(orderMessage(res.error)); else toast.success("Invoice loaded.", { id: "invoice-retry", duration: 1500 }); })}>Retry</Button>
       <Button asChild variant="ghost"><Link href="/orders">Back to orders</Link></Button>
     </div>
   </div>;
@@ -94,7 +95,10 @@ export function InvoiceView({ id, preferences = defaultReceiptPreferences }: { i
           value={format}
           onChange={(event) => {
             const next = printFormats.find((item) => item === event.target.value);
-            if (next) setFormat(next);
+            if (next) {
+              setFormat(next);
+              toast.info("Print format: " + printFormatLabels[next], { id: "invoice-format", duration: 1400 });
+            }
           }}
         >
           {printFormats.map((option) => <option key={option} value={option}>{printFormatLabels[option]}</option>)}

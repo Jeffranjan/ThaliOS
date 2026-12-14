@@ -11,7 +11,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       {children}
-      <Toaster theme="light" position="bottom-right" richColors />
+      <Toaster theme="light" position="bottom-right" richColors closeButton />
     </QueryClientProvider>
   );
 }

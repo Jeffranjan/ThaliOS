@@ -54,7 +54,9 @@ export function StaffSection({ currentAdminId }: { currentAdminId: string }) {
     event.preventDefault();
     const parsed = createStaffInput.safeParse({ fullName: newName, email: newEmail, role: newRole, password: newPassword });
     if (!parsed.success) {
-      setAddError(parsed.error.issues[0]?.message ?? "Check the staff account details.");
+      const msg = parsed.error.issues[0]?.message ?? "Check the staff account details.";
+      setAddError(msg);
+      toast.error(msg, { id: "staff-create-error" });
       return;
     }
     setAddBusy(true);
@@ -69,7 +71,9 @@ export function StaffSection({ currentAdminId }: { currentAdminId: string }) {
       invalidateStaff();
       toast.success(created.fullName + " added as " + (created.role === "ADMIN" ? "Admin" : "Cashier") + ".");
     } catch (err) {
-      setAddError(orderMessage(err));
+      const msg = orderMessage(err);
+      setAddError(msg);
+      toast.error(msg, { id: "staff-create-error" });
     } finally {
       setAddBusy(false);
     }
@@ -87,7 +91,9 @@ export function StaffSection({ currentAdminId }: { currentAdminId: string }) {
     if (!editing) return;
     const parsed = updateStaffInput.safeParse({ fullName: editName, role: editRole });
     if (!parsed.success) {
-      setEditError(parsed.error.issues[0]?.message ?? "Check the staff profile values.");
+      const msg = parsed.error.issues[0]?.message ?? "Check the staff profile values.";
+      setEditError(msg);
+      toast.error(msg, { id: "staff-edit-error" });
       return;
     }
     setEditBusy(true);
@@ -99,7 +105,9 @@ export function StaffSection({ currentAdminId }: { currentAdminId: string }) {
       if (updated.id === currentAdminId) void client.invalidateQueries({ queryKey: settingsKeys.account });
       toast.success(updated.fullName + " updated.");
     } catch (err) {
-      setEditError(orderMessage(err));
+      const msg = orderMessage(err);
+      setEditError(msg);
+      toast.error(msg, { id: "staff-edit-error" });
     } finally {
       setEditBusy(false);
     }
@@ -116,7 +124,9 @@ export function StaffSection({ currentAdminId }: { currentAdminId: string }) {
       invalidateStaff();
       toast.success(updated.fullName + (updated.isActive ? " activated." : " deactivated."));
     } catch (err) {
-      setToggleError(orderMessage(err));
+      const msg = orderMessage(err);
+      setToggleError(msg);
+      toast.error(msg, { id: "staff-status-error" });
     } finally {
       setToggleBusy(false);
     }

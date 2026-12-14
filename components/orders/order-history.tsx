@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
+import { toast } from "sonner";
 import { useDebounced } from "@/components/menu/menu-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,7 @@ export function OrderHistory() {
     {invalidDates ? <p role="alert" className="text-sm text-destructive">The end date must be on or after the start date.</p>
       : list.isPending ? <p role="status" className="rounded-xl border bg-card p-8 text-sm text-muted-foreground">Loading orders…</p>
       : list.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4 text-sm text-destructive">
-        {orderMessage(list.error)} <Button variant="outline" onClick={() => void list.refetch()}>Retry</Button>
+        {orderMessage(list.error)} <Button variant="outline" onClick={() => void list.refetch().then((res) => { if (res.isError) toast.error(orderMessage(res.error)); else toast.success("Orders refreshed.", { id: "orders-retry", duration: 1500 }); })}>Retry</Button>
       </div>
       : <>
         <div className="overflow-x-auto rounded-xl border bg-card">

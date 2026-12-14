@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, FileDown, Printer } from "lucide-react";
+import { toast } from "sonner";
 import { orderMessage, workspaceRequest } from "@/components/orders/order-client";
 import { Button } from "@/components/ui/button";
 import type { InvoiceDetail } from "@/lib/billing/model";
@@ -58,14 +59,21 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
     triggerPrint();
   }, [autoPrint, formatError, query.isSuccess, query.data]);
 
-  function selectFormat(next: PrintFormat) {
+  function selectFormat(next: PrintFormat, notify = true) {
     setFormat(next);
     setFormatError(false);
     window.history.replaceState(null, "", "/invoices/" + id + "/print?format=" + next);
+    if (notify) toast.info("Preview switched to " + printFormatLabels[next] + ".", { id: "print-format", duration: 1400 });
   }
 
   function handleSavePdf() {
-    if (format !== "a4") selectFormat("a4");
+    if (format !== "a4") selectFormat("a4", false);
+    toast.info("Opening print dialog — choose 'Save as PDF' as the destination.", { id: "print-dialog", duration: 3000 });
+    triggerPrint();
+  }
+
+  function handlePrint() {
+    toast.info("Opening browser print dialog…", { id: "print-dialog", duration: 2000 });
     triggerPrint();
   }
 
@@ -91,7 +99,7 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
             <Button variant="outline" disabled={!readyToPrint} onClick={handleSavePdf}>
               <FileDown aria-hidden="true" /> Save as PDF
             </Button>
-            <Button disabled={!readyToPrint} onClick={triggerPrint}>
+            <Button disabled={!readyToPrint} onClick={handlePrint}>
               <Printer aria-hidden="true" /> Print {printFormatLabels[format]}
             </Button>
           </div>
@@ -118,7 +126,7 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
               size="sm"
               variant={currencyDisplay === "symbol" ? "secondary" : "ghost"}
               aria-pressed={currencyDisplay === "symbol"}
-              onClick={() => setCurrencyDisplay("symbol")}
+              onClick={() => { setCurrencyDisplay("symbol"); toast.info("Currency display: ₹ Symbol", { id: "print-currency", duration: 1400 }); }}
             >
               ₹ Symbol
             </Button>
@@ -126,7 +134,7 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
               size="sm"
               variant={currencyDisplay === "code" ? "secondary" : "ghost"}
               aria-pressed={currencyDisplay === "code"}
-              onClick={() => setCurrencyDisplay("code")}
+              onClick={() => { setCurrencyDisplay("code"); toast.info("Currency display: INR Code", { id: "print-currency", duration: 1400 }); }}
             >
               INR Code
             </Button>
@@ -154,7 +162,7 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
         <div role="alert" className="space-y-3 rounded-xl border bg-card p-4 print:hidden">
           <p className="text-sm text-destructive">{orderMessage(query.error)}</p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => void query.refetch()}>Retry</Button>
+            <Button variant="outline" onClick={() => void query.refetch().then((res) => { if (res.isError) toast.error(orderMessage(res.error)); else toast.success("Invoice loaded.", { id: "print-retry", duration: 1500 }); })}>Retry</Button>
             <Button asChild variant="ghost"><Link href="/orders">Back to orders</Link></Button>
           </div>
         </div>

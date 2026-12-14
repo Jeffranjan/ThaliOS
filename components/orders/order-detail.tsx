@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
 import { CompletedOrderInvoice } from "@/components/billing/invoice";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/menu/model";
@@ -17,7 +18,7 @@ export function OrderDetail({ id, defaultFormat = "80mm" }: { id: string; defaul
   if (query.isPending) return <p role="status">Loading order details…</p>;
   if (query.isError) return <div className="space-y-3">
     <p role="alert" className="text-destructive">{orderMessage(query.error)}</p>
-    <Button variant="outline" onClick={() => void query.refetch()}>Retry</Button>
+    <Button variant="outline" onClick={() => void query.refetch().then((res) => { if (res.isError) toast.error(orderMessage(res.error)); else toast.success("Order details loaded.", { id: "order-detail-retry", duration: 1500 }); })}>Retry</Button>
     <Button variant="ghost" asChild><Link href="/orders">Back to orders</Link></Button>
   </div>;
   const order = query.data;

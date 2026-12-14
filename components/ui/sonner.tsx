@@ -26,12 +26,32 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          "--normal-bg": "#f5f5f4",
+          "--normal-text": "#1c1917",
+          "--normal-border": "#78716c",
+          "--success-bg": "#dcfce7",
+          "--success-text": "#14532d",
+          "--success-border": "#16a34a",
+          "--info-bg": "#dbeafe",
+          "--info-text": "#1e3a8a",
+          "--info-border": "#2563eb",
+          "--warning-bg": "#fef3c7",
+          "--warning-text": "#78350f",
+          "--warning-border": "#d97706",
+          "--error-bg": "#fee2e2",
+          "--error-text": "#7f1d1d",
+          "--error-border": "#dc2626",
+          "--border-radius": "var(--radius-lg)",
         } as React.CSSProperties
       }
+      toastOptions={{
+        classNames: {
+          toast: "border-[1.5px]! border-l-4! shadow-xl! ring-1! ring-black/10!",
+          title: "font-semibold!",
+          description: "text-current! opacity-90!",
+          actionButton: "font-semibold!",
+        },
+      }}
       {...props}
     />
   )

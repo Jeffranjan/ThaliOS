@@ -261,8 +261,8 @@ test("Cashiers review current prices and can recover from a stale POS workspace"
   await expect(page.getByRole("alert").filter({ hasText: "Someone else changed this order" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Delivery", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect((await data<OrderDetails>(await page.request.get(orderPath))).orderType).toBe("DINE_IN");
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Reload saved order" }).click();
+  await page.getByRole("button", { name: "Discard & reload" }).click();
   await expect(page.getByText(order.orderNumber + " · Saved")).toBeVisible();
   await expect(subtotal).toContainText("135.00");
   await admin.close();

@@ -51,10 +51,26 @@ export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
   const catalogItems = new Map(catalog.data?.categories.flatMap((category) =>
     category.items.map((item) => [item.id, { category, item }] as const)));
 
-  useWorkspaceGuard((destination) => {
+  useWorkspaceGuard((destination, proceed) => {
     if (destination === window.location.pathname + window.location.search) return true;
-    if (operation.current || paymentPending.current) return false;
-    return !cart.getState().dirty || window.confirm("Leave Point of Sale and discard your unsaved changes?");
+    if (operation.current || paymentPending.current) {
+      toast.warning("Wait for the active save or payment check to finish before leaving.", { id: "pos-busy-nav" });
+      return false;
+    }
+    if (!cart.getState().dirty) return true;
+    toast.warning("You have unsaved changes in Point of Sale.", {
+      id: "pos-unsaved-nav",
+      description: "Save or hold your order, or discard changes to leave.",
+      action: {
+        label: "Discard & leave",
+        onClick: () => {
+          cart.getState().reset();
+          proceed?.();
+        },
+      },
+      cancel: { label: "Stay", onClick: () => {} },
+    });
+    return false;
   });
 
   useEffect(() => {
@@ -67,8 +83,17 @@ export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
     return () => window.removeEventListener("beforeunload", onUnload);
   }, [cart]);
 
-  function canDiscard() {
-    return !cart.getState().dirty || window.confirm("Discard your unsaved changes?");
+  function confirmDiscard(actionLabel: string, description: string, onConfirm: () => void) {
+    if (!cart.getState().dirty) {
+      onConfirm();
+      return;
+    }
+    toast.warning("Discard unsaved order changes?", {
+      id: "pos-discard-confirm",
+      description,
+      action: { label: actionLabel, onClick: onConfirm },
+      cancel: { label: "Keep editing", onClick: () => {} },
+    });
   }
 
   function available(line: CartLine) {
@@ -109,18 +134,23 @@ export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
       if (!request.id && !known) {
         retry.current = request;
         setAmbiguous(true);
-        setError("The save could not be confirmed. Retry the same save to check whether the order was created.");
+        const msg = "The save could not be confirmed. Retry the same save to check whether the order was created.";
+        setError(msg);
+        toast.error(msg, { id: "pos-save-error" });
       } else {
         retry.current = null;
         setAmbiguous(false);
         if (known && err.code === "PRICE_CHANGED" && Array.isArray(err.details)) {
           setPrices(err.details as PriceChange[]);
           void catalog.refetch();
+          toast.warning("Menu prices or tax rates changed. Review updated pricing before saving.", { id: "pos-price-changed" });
         } else {
           const details = known && err.details && typeof err.details === "object" && "index" in err.details ? err.details : null;
           const line = details && typeof details.index === "number" ? cart.getState().lines[details.index] : null;
-          setError((line ? line.itemName + ": " : "") + orderMessage(err));
+          const msg = (line ? line.itemName + ": " : "") + orderMessage(err);
+          setError(msg);
           setConflict(Boolean(request.id && (!known || err.code === "VERSION_CONFLICT" || err.code === "ORDER_CLOSED")));
+          toast.error(msg, { id: "pos-save-error" });
           if (known && (err.code === "ITEM_UNAVAILABLE" || err.code === "VARIANT_UNAVAILABLE")) void catalog.refetch();
         }
       }
@@ -142,15 +172,17 @@ export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
       : createOrderInput.safeParse({ ...common, createKey: createKey.current ??= crypto.randomUUID() });
     if (!result.success) {
       const issue = result.error.issues[0];
-      setError(issue?.path[0] === "customerPhone" ? "Enter a valid customer phone number."
-        : state.lines.length ? "Check the order details and item quantities." : "Add an item before saving.");
+      const msg = issue?.path[0] === "customerPhone" ? "Enter a valid customer phone number."
+        : state.lines.length ? "Check the order details and item quantities." : "Add an item before saving.";
+      setError(msg);
+      toast.error(msg, { id: "pos-validation" });
       return;
     }
     void save({ id: state.order?.id, body: result.data, hold, checkout: startCheckout });
   }
 
   async function resume(id: string) {
-    if (locked || operation.current || !canDiscard()) return;
+    if (locked || operation.current) return;
     operation.current = true;
     setBusy(true);
     setError("");
@@ -166,9 +198,12 @@ export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
       setConflict(false);
       setHeldOpen(false);
       if (new URLSearchParams(window.location.search).has("order")) window.history.replaceState(null, "", "/pos");
+      toast.success(next.orderNumber + " loaded into POS.", { id: "pos-resume" });
     } catch (err) {
-      if (heldOpen) setResumeError(orderMessage(err));
-      else setError(orderMessage(err));
+      const msg = orderMessage(err);
+      if (heldOpen) setResumeError(msg);
+      else setError(msg);
+      toast.error(msg, { id: "pos-resume-error" });
       void client.invalidateQueries({ queryKey: orderKeys.lists });
     } finally {
       operation.current = false;
@@ -183,7 +218,13 @@ export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
         <Button variant="outline" className="min-h-10" disabled={locked} onClick={() => { setResumeError(""); setHeldOpen(true); }}>
           <ClipboardList aria-hidden="true" /> Held orders
         </Button>
-        <Button variant="outline" className="min-h-10" disabled={locked} onClick={() => { if (canDiscard()) clear(); }}><Plus aria-hidden="true" /> New order</Button>
+        <Button variant="outline" className="min-h-10" disabled={locked} onClick={() => {
+          confirmDiscard("Discard & start new", "Starting a new order will discard your unsaved edits.", () => {
+            const hadItems = cart.getState().lines.length > 0 || cart.getState().order !== null;
+            clear();
+            if (hadItems) toast.info("Started a new order.", { id: "pos-clear", duration: 1500 });
+          });
+        }}><Plus aria-hidden="true" /> New order</Button>
         <Button asChild variant="ghost" className="min-h-10 md:hidden"><a href="#current-order">View cart</a></Button>
       </div>
     </header>
@@ -191,7 +232,7 @@ export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
       <p>{error}</p>
       {conflict && <Button variant="outline" size="sm" disabled={busy} onClick={() => {
         const order = cart.getState().order;
-        if (order) void resume(order.id);
+        if (order) confirmDiscard("Discard & reload", "Reloading the latest saved order will discard your local edits.", () => void resume(order.id));
       }}>Reload saved order</Button>}
     </div>}
     {prices.length > 0 && <section aria-label="Pricing changes" className="space-y-3 rounded-lg border border-primary/35 bg-accent p-4">
@@ -204,19 +245,25 @@ export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
         </li>;
       })}</ul>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => { cart.getState().applyPrices(prices); setPrices([]); }}>Accept updated prices</Button>
+        <Button onClick={() => { cart.getState().applyPrices(prices); setPrices([]); toast.info("Updated menu prices applied to cart.", { id: "pos-prices-applied" }); }}>Accept updated prices</Button>
         <Button variant="outline" onClick={() => setPrices([])}>Keep editing</Button>
       </div>
     </section>}
     <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(19rem,0.78fr)] xl:grid-cols-[minmax(0,1fr)_minmax(23rem,0.58fr)]">
-      <PosCatalog catalog={catalog} disabled={locked} onAdd={(snapshot) => cart.getState().add(snapshot)} />
+      <PosCatalog catalog={catalog} disabled={locked} onAdd={(snapshot) => {
+        cart.getState().add(snapshot);
+        toast.success("Added " + snapshot.itemName + (snapshot.variantName ? " · " + snapshot.variantName : ""), { id: "pos-cart-update", duration: 1400 });
+      }} />
       <CartPanel cart={cart} busy={busy} locked={ambiguous} needsReview={prices.length > 0} available={available} onSave={submit}
         onCheckout={() => submit(false, true)}
         onRetry={() => { if (retry.current) void save(retry.current); }}
-        onReset={() => { if (canDiscard()) clear(); }} onCancel={clear}
-        onConflict={(err) => { setError(err.message); setConflict(true); }} />
+        onReset={() => confirmDiscard("Discard & clear", "Clearing the cart will discard your unsaved items.", () => {
+          clear();
+          toast.info("Cart cleared.", { id: "pos-clear", duration: 1500 });
+        })} onCancel={clear}
+        onConflict={(err) => { setError(err.message); setConflict(true); toast.error(err.message, { id: "pos-conflict" }); }} />
     </div>
-    <HeldOrders open={heldOpen} onOpenChange={setHeldOpen} onResume={(id) => void resume(id)} busy={busy} resumeError={resumeError} />
+    <HeldOrders open={heldOpen} onOpenChange={setHeldOpen} onResume={(id) => confirmDiscard("Discard & resume", "Resuming this held order will discard your unsaved edits.", () => void resume(id))} busy={busy} resumeError={resumeError} />
     {checkout && <CheckoutSheet key={checkout.id} order={checkout} defaultFormat={defaultFormat}
       onClose={() => setCheckout(null)}
       onProtected={(protectedAttempt) => { paymentPending.current = protectedAttempt; }}

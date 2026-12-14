@@ -126,7 +126,9 @@ function ItemForm({ item, initialCategory, onClose }: {
       toast.success(item ? "Menu item updated" : "Menu item added");
       onClose();
     } catch (error) {
-      form.setError("root", { message: messageFor(error) });
+      const msg = messageFor(error);
+      form.setError("root", { message: msg });
+      toast.error(msg, { id: "menu-item-error" });
     }
   }
 
@@ -160,9 +162,13 @@ function ItemForm({ item, initialCategory, onClose }: {
           form.setError(issue.path.join(".") as FieldPath<Draft>, { message: issue.message });
         }
       }
+      toast.error(result.error.issues[0]?.message ?? "Check the menu item details.", { id: "menu-item-error" });
       return;
     }
-    if (taxRate.trim() && taxRateBps === null) return;
+    if (taxRate.trim() && taxRateBps === null) {
+      toast.error("Enter a percentage between 0 and 100 with up to two decimals.", { id: "menu-item-error" });
+      return;
+    }
     if (item && item.pricingType !== result.data.pricingType) setPendingPricing(result.data);
     else await persist(result.data);
   });

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import { orderMessage, orderTime } from "@/components/orders/order-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -50,8 +51,14 @@ export function DashboardView({ staffName }: { staffName: string }) {
         displayRange={data ? { startDate: data.period.startDate, endDate: data.period.endDate } : undefined}
         timezone={timezone}
         refreshing={query.isFetching}
-        onChange={setSelection}
-        onRefresh={() => void query.refetch()}
+        onChange={(next) => {
+          setSelection(next);
+          if (!isValidSelection(next)) toast.error("Select a valid reporting date range up to 366 days.", { id: "reports-invalid-range" });
+        }}
+        onRefresh={() => void query.refetch().then((res) => {
+          if (res.isError) toast.error(orderMessage(res.error), { id: "dashboard-refresh" });
+          else toast.success("Dashboard refreshed.", { id: "dashboard-refresh", duration: 1500 });
+        })}
       />
 
       {!valid ? (
@@ -68,7 +75,10 @@ export function DashboardView({ staffName }: { staffName: string }) {
       ) : query.isError ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm text-destructive">
           <span>{orderMessage(query.error)}</span>
-          <Button variant="outline" size="sm" onClick={() => void query.refetch()}>Retry</Button>
+          <Button variant="outline" size="sm" onClick={() => void query.refetch().then((res) => {
+            if (res.isError) toast.error(orderMessage(res.error), { id: "dashboard-refresh" });
+            else toast.success("Dashboard refreshed.", { id: "dashboard-refresh", duration: 1500 });
+          })}>Retry</Button>
         </div>
       ) : data && (
         <div className="space-y-6">

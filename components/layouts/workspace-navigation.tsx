@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
-type NavigationGuard = (destination: string) => boolean;
+type NavigationGuard = (destination: string, proceed?: () => void) => boolean;
 const WorkspaceNavigation = createContext<{
   current: NavigationGuard | null;
 } | null>(null);
@@ -39,5 +39,5 @@ export function useWorkspaceGuard(guard: NavigationGuard) {
 
 export function useWorkspaceNavigation() {
   const context = useContext(WorkspaceNavigation);
-  return (destination: string) => context?.current?.(destination) ?? true;
+  return (destination: string, proceed?: () => void) => context?.current?.(destination, proceed) ?? true;
 }

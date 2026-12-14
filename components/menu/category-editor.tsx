@@ -46,6 +46,7 @@ function CategoryForm({ category, onClose }: { category?: Category; onClose: () 
         const field = issue.path[0];
         if (field === "name" || field === "description" || field === "sortOrder") form.setError(field, { message: issue.message });
       }
+      toast.error(result.error.issues[0]?.message ?? "Check the category fields.", { id: "menu-category-error" });
       return;
     }
     try {
@@ -57,7 +58,9 @@ function CategoryForm({ category, onClose }: { category?: Category; onClose: () 
       toast.success(category ? "Category updated" : "Category added");
       onClose();
     } catch (error) {
-      form.setError("root", { message: messageFor(error) });
+      const msg = messageFor(error);
+      form.setError("root", { message: msg });
+      toast.error(msg, { id: "menu-category-error" });
     }
   });
 

@@ -32,7 +32,9 @@ export function AccountView({ embedded = false }: { embedded?: boolean }) {
     event.preventDefault();
     const parsed = updateAccountInput.safeParse({ fullName });
     if (!parsed.success) {
-      setNameError(parsed.error.issues[0]?.message ?? "Enter a valid display name.");
+      const msg = parsed.error.issues[0]?.message ?? "Enter a valid display name.";
+      setNameError(msg);
+      toast.error(msg, { id: "account-name-error" });
       return;
     }
     setSavingName(true);
@@ -44,7 +46,9 @@ export function AccountView({ embedded = false }: { embedded?: boolean }) {
       void client.invalidateQueries({ queryKey: settingsKeys.staffRoot });
       toast.success("Account profile updated.");
     } catch (err) {
-      setNameError(orderMessage(err));
+      const msg = orderMessage(err);
+      setNameError(msg);
+      toast.error(msg, { id: "account-name-error" });
     } finally {
       setSavingName(false);
     }
@@ -54,7 +58,9 @@ export function AccountView({ embedded = false }: { embedded?: boolean }) {
     event.preventDefault();
     const parsed = changePasswordInput.safeParse({ currentPassword, newPassword, confirmPassword });
     if (!parsed.success) {
-      setPasswordError(parsed.error.issues[0]?.message ?? "Check your password entries.");
+      const msg = parsed.error.issues[0]?.message ?? "Check your password entries.";
+      setPasswordError(msg);
+      toast.error(msg, { id: "account-password-error" });
       return;
     }
     setSavingPassword(true);
@@ -66,7 +72,9 @@ export function AccountView({ embedded = false }: { embedded?: boolean }) {
       setConfirmPassword("");
       toast.success("Password updated.");
     } catch (err) {
-      setPasswordError(orderMessage(err));
+      const msg = orderMessage(err);
+      setPasswordError(msg);
+      toast.error(msg, { id: "account-password-error" });
     } finally {
       setSavingPassword(false);
     }

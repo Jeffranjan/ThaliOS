@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { toast } from "sonner";
 import { useDebounced } from "@/components/menu/menu-client";
 import { orderMessage, orderTime } from "@/components/orders/order-client";
 import { Badge } from "@/components/ui/badge";
@@ -105,6 +106,7 @@ export function ReportsView() {
     setItemPage(1);
     setPaymentPage(1);
     setCancellationPage(1);
+    if (!isValidSelection(next)) toast.error("Select a valid reporting date range up to 366 days.", { id: "reports-invalid-range" });
   }
 
   const activeFetching = (tab === "overview" && (salesQuery.isFetching || taxesQuery.isFetching))
@@ -116,15 +118,18 @@ export function ReportsView() {
     || (tab === "cancellations" && cancellationsQuery.isFetching);
 
   function refreshActive() {
-    if (tab === "overview") {
-      void salesQuery.refetch();
-      void taxesQuery.refetch();
-    } else if (tab === "daily") void salesQuery.refetch();
-    else if (tab === "items") void itemsQuery.refetch();
-    else if (tab === "categories") void categoriesQuery.refetch();
-    else if (tab === "payments") void paymentsQuery.refetch();
-    else if (tab === "taxes") void taxesQuery.refetch();
-    else void cancellationsQuery.refetch();
+    const run = tab === "overview"
+      ? Promise.all([salesQuery.refetch(), taxesQuery.refetch()]).then(([a, b]) => (a.isError ? a : b))
+      : tab === "daily" ? salesQuery.refetch()
+      : tab === "items" ? itemsQuery.refetch()
+      : tab === "categories" ? categoriesQuery.refetch()
+      : tab === "payments" ? paymentsQuery.refetch()
+      : tab === "taxes" ? taxesQuery.refetch()
+      : cancellationsQuery.refetch();
+    void run.then((res) => {
+      if (res.isError) toast.error(orderMessage(res.error), { id: "reports-refresh" });
+      else toast.success("Report refreshed.", { id: "reports-refresh", duration: 1500 });
+    });
   }
 
   function exportHref(): string | null {
@@ -156,6 +161,7 @@ export function ReportsView() {
   async function downloadCsv(href: string) {
     setExporting(true);
     setExportError("");
+    toast.info("Preparing CSV export…", { id: "reports-export", duration: 1500 });
     try {
       const response = await fetch(href);
       if (!response.ok || !response.headers.get("content-type")?.includes("text/csv")) {
@@ -170,8 +176,11 @@ export function ReportsView() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      toast.success("CSV report downloaded.", { id: "reports-export" });
     } catch (error) {
-      setExportError(orderMessage(error));
+      const msg = orderMessage(error);
+      setExportError(msg);
+      toast.error(msg, { id: "reports-export" });
     } finally {
       setExporting(false);
     }

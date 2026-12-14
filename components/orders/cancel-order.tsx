@@ -54,7 +54,9 @@ export function CancelOrderButton({
       onCancelled?.();
       toast.success(result.orderNumber + " cancelled.");
     } catch (err) {
-      setError(orderMessage(err));
+      const msg = orderMessage(err);
+      setError(msg);
+      toast.error(msg, { id: "order-cancel-error" });
       if (err instanceof OrderRequestError && err.status === 409)
         onConflict?.(err);
     } finally {

@@ -131,7 +131,9 @@ function GeneralForm({ state, onDirty, onSaved }: {
       email,
     });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check the restaurant profile fields.");
+      const msg = parsed.error.issues[0]?.message ?? "Check the restaurant profile fields.";
+      setError(msg);
+      toast.error(msg, { id: "settings-general-error" });
       return;
     }
     setBusy(true);
@@ -142,7 +144,9 @@ function GeneralForm({ state, onDirty, onSaved }: {
       onSaved();
       toast.success("General restaurant profile saved.");
     } catch (err) {
-      setError(orderMessage(err));
+      const msg = orderMessage(err);
+      setError(msg);
+      toast.error(msg, { id: "settings-general-error" });
     } finally {
       setBusy(false);
     }
@@ -278,7 +282,9 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
     const pBps = pkgRate.trim() === "" ? null : parseHundredths(pkgRate, 10_000);
     const dBps = delRate.trim() === "" ? null : parseHundredths(delRate, 10_000);
     if ((defaultRate.trim() !== "" && defBps === null) || (pkgRate.trim() !== "" && pBps === null) || (delRate.trim() !== "" && dBps === null)) {
-      setTaxError("Enter valid tax percentages between 0 and 100 (up to 2 decimal places).");
+      const msg = "Enter valid tax percentages between 0 and 100 (up to 2 decimal places).";
+      setTaxError(msg);
+      toast.error(msg, { id: "settings-tax-error" });
       return;
     }
     const parsed = taxSettingsInput.safeParse({
@@ -293,7 +299,9 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
       deliveryTaxInclusive: dBps === null ? null : delInclusive,
     });
     if (!parsed.success) {
-      setTaxError(parsed.error.issues[0]?.message ?? "Check the tax configuration fields.");
+      const msg = parsed.error.issues[0]?.message ?? "Check the tax configuration fields.";
+      setTaxError(msg);
+      toast.error(msg, { id: "settings-tax-error" });
       return;
     }
     setTaxBusy(true);
@@ -304,7 +312,9 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
       onSaved(true);
       toast.success("Tax settings saved. Menu defaults and new bill previews now reflect this configuration.");
     } catch (err) {
-      setTaxError(orderMessage(err));
+      const msg = orderMessage(err);
+      setTaxError(msg);
+      toast.error(msg, { id: "settings-tax-error" });
     } finally {
       setTaxBusy(false);
     }
@@ -315,7 +325,9 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
     if (!s) return;
     const increment = roundingMode === "none" ? null : Number(roundingIncrement.trim());
     if (roundingMode !== "none" && (!Number.isInteger(increment) || (increment ?? 0) <= 0)) {
-      setBillError("Enter a positive whole-number rounding increment in paise (e.g. 100 for ₹1).");
+      const msg = "Enter a positive whole-number rounding increment in paise (e.g. 100 for ₹1).";
+      setBillError(msg);
+      toast.error(msg, { id: "settings-billing-error" });
       return;
     }
     const parsed = billingSettingsInput.safeParse({
@@ -325,7 +337,9 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
       roundingIncrementPaise: increment,
     });
     if (!parsed.success) {
-      setBillError(parsed.error.issues[0]?.message ?? "Check the billing configuration fields.");
+      const msg = parsed.error.issues[0]?.message ?? "Check the billing configuration fields.";
+      setBillError(msg);
+      toast.error(msg, { id: "settings-billing-error" });
       return;
     }
     setBillBusy(true);
@@ -336,7 +350,9 @@ function TaxAndBillingForms({ state, onDirty, onSaved }: {
       onSaved(false);
       toast.success("Billing and invoice numbering settings saved.");
     } catch (err) {
-      setBillError(orderMessage(err));
+      const msg = orderMessage(err);
+      setBillError(msg);
+      toast.error(msg, { id: "settings-billing-error" });
     } finally {
       setBillBusy(false);
     }
@@ -570,7 +586,9 @@ function ReceiptsForm({ state, onDirty, onSaved }: {
       receiptFooter: footer,
     });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check the receipt settings.");
+      const msg = parsed.error.issues[0]?.message ?? "Check the receipt settings.";
+      setError(msg);
+      toast.error(msg, { id: "settings-receipts-error" });
       return;
     }
     setBusy(true);
@@ -581,7 +599,9 @@ function ReceiptsForm({ state, onDirty, onSaved }: {
       onSaved();
       toast.success("Receipt preferences saved.");
     } catch (err) {
-      setError(orderMessage(err));
+      const msg = orderMessage(err);
+      setError(msg);
+      toast.error(msg, { id: "settings-receipts-error" });
     } finally {
       setBusy(false);
     }
@@ -682,7 +702,9 @@ function PaymentsForm({ state, onDirty, onSaved }: {
       cardEnabled: card,
     });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "At least one payment method must remain enabled.");
+      const msg = parsed.error.issues[0]?.message ?? "At least one payment method must remain enabled.";
+      setError(msg);
+      toast.error(msg, { id: "settings-payments-error" });
       return;
     }
     setBusy(true);
@@ -693,7 +715,9 @@ function PaymentsForm({ state, onDirty, onSaved }: {
       onSaved();
       toast.success("Enabled payment methods updated.");
     } catch (err) {
-      setError(orderMessage(err));
+      const msg = orderMessage(err);
+      setError(msg);
+      toast.error(msg, { id: "settings-payments-error" });
     } finally {
       setBusy(false);
     }
@@ -745,11 +769,40 @@ export function SettingsWorkspace({ currentAdminId }: { currentAdminId: string }
   const query = useSettingsState();
   const invalidate = useInvalidateSettings();
 
-  useWorkspaceGuard(() => !dirty || window.confirm("Leave Settings and discard your unsaved changes?"));
+  useWorkspaceGuard((_destination, proceed) => {
+    if (!dirty) return true;
+    toast.warning("You have unsaved settings changes.", {
+      id: "settings-unsaved-nav",
+      description: "Save this section first, or discard your edits to leave.",
+      action: {
+        label: "Discard & leave",
+        onClick: () => {
+          setDirty(false);
+          proceed?.();
+        },
+      },
+      cancel: { label: "Stay", onClick: () => {} },
+    });
+    return false;
+  });
 
   function switchSection(next: SectionId) {
     if (next === section) return;
-    if (dirty && !window.confirm("Discard unsaved changes in this settings section?")) return;
+    if (dirty) {
+      toast.warning("Unsaved changes in this settings section.", {
+        id: "settings-unsaved-section",
+        description: "Save your changes or discard them before switching sections.",
+        action: {
+          label: "Discard & switch",
+          onClick: () => {
+            setDirty(false);
+            setSection(next);
+          },
+        },
+        cancel: { label: "Stay", onClick: () => {} },
+      });
+      return;
+    }
     setDirty(false);
     setSection(next);
   }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,7 +23,12 @@ export function LoginForm() {
     <form className="space-y-5" noValidate onSubmit={handleSubmit(async (values) => {
       setMessage("");
       const result = await login(values);
-      if (result?.error) setMessage(result.error);
+      if (result?.error) {
+        setMessage(result.error);
+        toast.error(result.error, { id: "auth-login" });
+      }
+    }, () => {
+      toast.error("Enter a valid email address and password.", { id: "auth-login" });
     })}>
       {message && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{message}</p>}
       <div className="grid gap-2">

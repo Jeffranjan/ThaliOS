@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Plus, Printer, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -92,10 +93,13 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
 
   function review() {
     if (!proposed.success) {
-      setError("Check the discount and charge amounts. Percentages must be between 0 and 100.");
+      const msg = "Check the discount and charge amounts. Percentages must be between 0 and 100.";
+      setError(msg);
+      toast.error(msg, { id: "billing-validation" });
       return;
     }
     setError("");
+    toast.info("Recalculating bill…", { id: "billing-recalc", duration: 1500 });
     if (selected && sameAdjustments(proposed.data, selected)) void preview.refetch();
     else setSelected(proposed.data);
   }
@@ -112,8 +116,11 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
       setSelected(undefined);
       setDraft(null);
       onVersion(current.version);
+      toast.success("Discount and charges saved to order.", { id: "billing-draft-saved" });
     } catch (err) {
-      setError(orderMessage(err));
+      const msg = orderMessage(err);
+      setError(msg);
+      toast.error(msg, { id: "billing-draft-error" });
       if (err instanceof OrderRequestError && err.status === 409) void preview.refetch();
     } finally {
       inFlight.current = false;
@@ -121,7 +128,7 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
     }
   }
 
-  function switchPayment(value: PaymentMode, currentPayable = payable) {
+  function switchPayment(value: PaymentMode, currentPayable = payable, notify = false) {
     setMode(value);
     setError("");
     if (currentPayable === 0) setAllocations([]);
@@ -130,6 +137,9 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
       const second = availableMethods[1] ?? first;
       setAllocations([newAllocation(first), newAllocation(second)]);
     } else setAllocations([newAllocation(value, decimal(currentPayable))]);
+    if (notify) {
+      toast.info((value === "SPLIT" ? "Split payment" : paymentLabels[value]) + " selected.", { id: "billing-method", duration: 1400 });
+    }
   }
 
   function patchAllocation(key: string, change: Partial<Allocation>) {
@@ -147,7 +157,9 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
       const input = settlementInput.safeParse({ version: order.version, adjustments: active.adjustments,
         fingerprint: active.fingerprint, settlementKey: crypto.randomUUID(), payments: raw });
       if (!input.success) {
-        setError("Enter valid amounts and cash tender. Use transaction references without card numbers or spaces.");
+        const msg = "Enter valid amounts and cash tender. Use transaction references without card numbers or spaces.";
+        setError(msg);
+        toast.error(msg, { id: "billing-settle-validation" });
         return;
       }
       request = input.data;
@@ -162,10 +174,12 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
       setUncertain(null);
       setResult(completed);
       onSettled(completed);
+      toast.success("Order settled · " + completed.invoiceNumber + " (" + formatPrice(completed.grandTotalPaise) + ")", { id: "billing-settled" });
     } catch (err) {
       if (err instanceof OrderRequestError && err.status < 500) {
         setUncertain(null);
         setError(err.message);
+        toast.error(err.message, { id: "billing-settle-error" });
         if (["PREVIEW_STALE", "VERSION_CONFLICT", "ORDER_CLOSED", "PAYMENT_METHOD_DISABLED"].includes(err.code)) {
           setReviewed(null);
           void preview.refetch();
@@ -173,7 +187,9 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
       } else {
         reconciliationRequired = true;
         setUncertain(request);
-        setError("The settlement result is uncertain. Retry this same submission to check the saved result before collecting again.");
+        const msg = "The settlement result is uncertain. Retry this same submission to check the saved result before collecting again.";
+        setError(msg);
+        toast.warning(msg, { id: "billing-settle-uncertain" });
       }
     } finally {
       inFlight.current = false;
@@ -195,6 +211,7 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
       else if (mode !== "SPLIT") setAllocations((rows) => rows.map((row) => ({ ...row, amount: decimal(payable) })));
       setReviewed(active.fingerprint);
       setError("");
+      toast.info(payable === 0 ? "Review zero-value bill settlement." : "Ready to record " + formatPrice(payable) + " payment.", { id: "billing-pay-step", duration: 1500 });
     }
   };
   const chargeHint = (tax: BillPreview["packagingTax"] | undefined) => tax
@@ -250,7 +267,7 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
                 <span className="text-xs text-muted-foreground">{chargeHint(saved?.deliveryTax)}</span></label>}
               {unreconciled && <Button variant="outline" onClick={review} disabled={locked || preview.isFetching}>Recalculate bill</Button>}
               {preview.isError && !missingOrder && <Button variant="ghost" size="sm" disabled={locked || preview.isFetching}
-                onClick={() => { setDraft(null); setSelected(emptyAdjustments); setError(""); }}>Clear adjustments and recalculate</Button>}
+                onClick={() => { setDraft(null); setSelected(emptyAdjustments); setError(""); toast.info("Adjustments cleared. Recalculating bill…", { id: "billing-recalc", duration: 1500 }); }}>Clear adjustments and recalculate</Button>}
               {active && selected && <Button variant="outline" size="sm" onClick={() => void saveDraft()} disabled={locked}>Save adjustments</Button>}
             </div>
           </details>}
@@ -269,7 +286,7 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
               <div className="grid grid-cols-4 gap-1 rounded-md bg-muted p-1" aria-label="Payment method">
                 {([...availableMethods, "SPLIT"] as const).map((method) => <Button key={method} className="px-1 sm:px-2" size="sm"
                   variant={method === mode ? "outline" : "ghost"} aria-pressed={method === mode} disabled={locked}
-                  onClick={() => switchPayment(method)}>{method === "SPLIT" ? "Split" : paymentLabels[method]}</Button>)}
+                  onClick={() => switchPayment(method, payable, true)}>{method === "SPLIT" ? "Split" : paymentLabels[method]}</Button>)}
               </div>
               <div className="space-y-2">
                 {allocations.map((allocation, index) => {
