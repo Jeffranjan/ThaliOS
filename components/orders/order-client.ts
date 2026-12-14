@@ -27,7 +27,11 @@ export async function orderRequest<T>(
   method = "GET",
   body?: object,
 ) {
-  const response = await fetch("/api/orders" + path, {
+  return workspaceRequest<T>("/api/orders" + path, method, body);
+}
+
+export async function workspaceRequest<T>(path: string, method = "GET", body?: object) {
+  const response = await fetch(path, {
     method,
     ...(body && {
       body: JSON.stringify(body),

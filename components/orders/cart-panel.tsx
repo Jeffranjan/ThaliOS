@@ -11,10 +11,10 @@ import type { CartLine, createCart } from "@/lib/orders/cart";
 import { CancelOrderButton } from "./cancel-order";
 import type { OrderRequestError } from "./order-client";
 
-export function CartPanel({ cart, busy, locked, needsReview, onSave, onRetry, onReset, onCancel, onConflict, available }: {
+export function CartPanel({ cart, busy, locked, needsReview, onSave, onCheckout, onRetry, onReset, onCancel, onConflict, available }: {
   cart: ReturnType<typeof createCart>;
   busy: boolean; locked: boolean; needsReview: boolean;
-  onSave: (hold: boolean) => void; onRetry: () => void; onReset: () => void; onCancel: () => void;
+  onSave: (hold: boolean) => void; onCheckout: () => void; onRetry: () => void; onReset: () => void; onCancel: () => void;
   onConflict: (error: OrderRequestError) => void;
   available: (line: CartLine) => OrderSnapshot | undefined;
 }) {
@@ -102,8 +102,9 @@ export function CartPanel({ cart, busy, locked, needsReview, onSave, onRetry, on
       {locked ? <Button className="h-11 w-full" disabled={busy} onClick={onRetry}>{busy ? "Saving…" : "Retry the same save"}</Button>
         : <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" className="h-11" disabled={saveDisabled} onClick={() => onSave(true)}>Hold order</Button>
-          <Button className="h-11" disabled={saveDisabled} onClick={() => onSave(false)}>{busy ? "Saving…" : "Save order"}</Button>
+          <Button variant="outline" className="h-11" disabled={saveDisabled} onClick={() => onSave(false)}>{busy ? "Saving…" : "Save order"}</Button>
         </div>}
+      {!locked && <Button className="h-11 w-full" disabled={saveDisabled} onClick={onCheckout}>Review bill</Button>}
     </div>
   </section>;
 }

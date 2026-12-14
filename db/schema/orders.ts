@@ -2,6 +2,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, index, integer, jsonb, pgEnum, pgSequence, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { profiles } from "./foundation";
+import type { Adjustments } from "@/lib/billing/model";
 import { categories, dietaryType, menuItems, menuVariants } from "./menu";
 
 export const orderType = pgEnum("order_type", ["DINE_IN", "TAKEAWAY", "DELIVERY"]);
@@ -35,6 +36,7 @@ export const orders = pgTable("orders", {
   createKey: uuid("create_key").notNull(),
   createHash: text("create_hash").notNull(),
   createResponse: jsonb("create_response"),
+  billingAdjustments: jsonb("billing_adjustments").$type<Adjustments>(),
 }, (t) => [
   unique("orders_create_key").on(t.createdBy, t.createKey),
   check("orders_amount_version_check", sql`${t.subtotalPaise} >= 0 and ${t.version} >= 0`),
@@ -44,6 +46,7 @@ export const orders = pgTable("orders", {
     or (${t.status} <> 'CANCELLED' and ${t.cancelledBy} is null and ${t.cancelledAt} is null and ${t.cancellationReason} is null)
   )`),
   check("orders_completion_check", sql`(${t.status} = 'COMPLETED') = (${t.completedAt} is not null)`),
+  check("orders_billing_adjustments_check", sql`jsonb_typeof(${t.billingAdjustments}) = 'object'`),
   index("orders_created_idx").on(t.createdAt.desc(), t.id.desc()),
   index("orders_status_created_idx").on(t.status, t.createdAt.desc(), t.id.desc()),
   index("orders_type_created_idx").on(t.orderType, t.createdAt.desc(), t.id.desc()),

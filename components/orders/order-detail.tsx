@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { CompletedOrderInvoice } from "@/components/billing/invoice";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/menu/model";
 import { orderTypeLabels } from "@/lib/orders/model";
@@ -33,6 +34,7 @@ export function OrderDetail({ id }: { id: string }) {
         <Button asChild size="sm"><Link prefetch={false} href={"/pos?order=" + order.id}>Resume in POS</Link></Button>
       </div>}
     </header>
+    {order.status === "COMPLETED" && <CompletedOrderInvoice id={id} />}
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.55fr)]">
       <section className="min-w-0 rounded-xl border bg-card" aria-label="Ordered items">
         <h2 className="border-b px-4 py-3 font-semibold">Ordered items</h2>

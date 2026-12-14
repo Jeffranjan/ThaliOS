@@ -18,8 +18,15 @@
 - Hold and resume open orders, edit with version checks, and cancel with a recorded reason. Preserve order history and price and tax snapshots for settlement.
 - Review and apply the [POS migration](ORDERS.md#migration-and-verification) in the approved environment. Smoke-test the hosted order lifecycle before starting Phase 4.
 
+## Phase 4 billing, payments and invoice generation
+
+- Implement one deterministic integer-paise/basis-points billing calculation engine covering tax-inclusive, tax-exclusive, mixed GST rates, proportional order-level discounts, packaging/delivery charges and invoice round-off.
+- Add authoritative bill preview, billing adjustment persistence, atomic transactional settlement (`CASH`, `UPI`, `CARD` and split payments), financial-year invoice numbering, immutable invoice snapshots and durable settlement idempotency.
+- Integrate POS checkout and read-only invoice views (`/invoices/[id]`, completed order billing details and order listing totals). Refunds and credit notes are deferred until tax-reporting adjustments are designed.
+- Review and apply the [billing migration](BILLING.md#database-migration-and-configuration-assumptions) and configure `restaurant_settings` billing identity and GST mode before Phase 5.
+
 ## Later phases
 
-Add billing and manual payment recording, finalized invoices and printing, sales reporting, and restaurant settings. Keep the financial rules in the architecture document throughout those phases.
+Add thermal and A4 receipt printing, sales reporting and dashboard metrics, and restaurant settings UI. Keep the financial rules in the architecture and billing documents throughout those phases.
 
 Deferred scope includes tables and floor plans, kitchen displays, inventory and recipes, multi-tenancy and multiple outlets, offline sync, payment gateways, delivery integrations, CRM, loyalty and realtime infrastructure.

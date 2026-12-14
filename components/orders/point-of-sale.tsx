@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useWorkspaceGuard } from "@/components/layouts/workspace-navigation";
+import { CheckoutSheet, type CheckoutOrder } from "@/components/billing/checkout";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/menu/model";
 import { createCart, orderLineInput, type CartLine } from "@/lib/orders/cart";
@@ -15,7 +16,7 @@ import { HeldOrders } from "./held-orders";
 import { orderKeys, orderMessage, orderRequest, OrderRequestError, useRecordOrder } from "./order-client";
 import { PosCatalog, useSellableCatalog } from "./pos-catalog";
 
-type PendingSave = { id: string | undefined; hold: boolean; body: object };
+type PendingSave = { id: string | undefined; hold: boolean; body: object; checkout?: boolean };
 
 function taxDescription(snapshot: PriceChange["current"]) {
   const rate = snapshot.taxRateBps === null ? "Tax rate unset" : snapshot.taxRateBps / 100 + "% tax";
@@ -35,25 +36,27 @@ export function PointOfSale({ initial, initialError }: { initial?: OrderDetails;
   const [busy, setBusy] = useState(false);
   const [ambiguous, setAmbiguous] = useState(false);
   const [prices, setPrices] = useState<PriceChange[]>([]);
+  const [checkout, setCheckout] = useState<CheckoutOrder | null>(null);
   const operation = useRef(false);
+  const paymentPending = useRef(false);
   const retry = useRef<PendingSave | null>(null);
   const createKey = useRef<string | null>(null);
   const catalog = useSellableCatalog();
   const client = useQueryClient();
   const recordOrder = useRecordOrder();
-  const locked = busy || ambiguous || prices.length > 0;
+  const locked = busy || ambiguous || prices.length > 0 || checkout !== null;
   const catalogItems = new Map(catalog.data?.categories.flatMap((category) =>
     category.items.map((item) => [item.id, { category, item }] as const)));
 
   useWorkspaceGuard((destination) => {
     if (destination === window.location.pathname + window.location.search) return true;
-    if (operation.current) return false;
+    if (operation.current || paymentPending.current) return false;
     return !cart.getState().dirty || window.confirm("Leave Point of Sale and discard your unsaved changes?");
   });
 
   useEffect(() => {
     function onUnload(event: BeforeUnloadEvent) {
-      if (!cart.getState().dirty && !operation.current) return;
+      if (!cart.getState().dirty && !operation.current && !paymentPending.current) return;
       event.preventDefault();
       event.returnValue = true;
     }
@@ -96,6 +99,7 @@ export function PointOfSale({ initial, initialError }: { initial?: OrderDetails;
       recordOrder(saved);
       if (request.hold) clear();
       else cart.getState().load(saved);
+      if (request.checkout && saved.status === "OPEN") setCheckout(saved);
       toast.success(saved.orderNumber + (request.hold ? " held." : " saved."));
     } catch (err) {
       const known = err instanceof OrderRequestError && err.status < 500;
@@ -123,9 +127,13 @@ export function PointOfSale({ initial, initialError }: { initial?: OrderDetails;
     }
   }
 
-  function submit(hold: boolean) {
+  function submit(hold: boolean, startCheckout = false) {
     if (locked || operation.current) return;
     const state = cart.getState();
+    if (startCheckout && state.order && !state.dirty) {
+      setCheckout({ ...state.order, orderType: state.metadata.orderType });
+      return;
+    }
     const common = { ...state.metadata, items: state.lines.map(orderLineInput) };
     const result = state.order ? updateOrderInput.safeParse({ ...common, version: state.order.version })
       : createOrderInput.safeParse({ ...common, createKey: createKey.current ??= crypto.randomUUID() });
@@ -135,7 +143,7 @@ export function PointOfSale({ initial, initialError }: { initial?: OrderDetails;
         : state.lines.length ? "Check the order details and item quantities." : "Add an item before saving.");
       return;
     }
-    void save({ id: state.order?.id, body: result.data, hold });
+    void save({ id: state.order?.id, body: result.data, hold, checkout: startCheckout });
   }
 
   async function resume(id: string) {
@@ -200,10 +208,29 @@ export function PointOfSale({ initial, initialError }: { initial?: OrderDetails;
     <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(19rem,0.78fr)] xl:grid-cols-[minmax(0,1fr)_minmax(23rem,0.58fr)]">
       <PosCatalog catalog={catalog} disabled={locked} onAdd={(snapshot) => cart.getState().add(snapshot)} />
       <CartPanel cart={cart} busy={busy} locked={ambiguous} needsReview={prices.length > 0} available={available} onSave={submit}
+        onCheckout={() => submit(false, true)}
         onRetry={() => { if (retry.current) void save(retry.current); }}
         onReset={() => { if (canDiscard()) clear(); }} onCancel={clear}
         onConflict={(err) => { setError(err.message); setConflict(true); }} />
     </div>
     <HeldOrders open={heldOpen} onOpenChange={setHeldOpen} onResume={(id) => void resume(id)} busy={busy} resumeError={resumeError} />
+    {checkout && <CheckoutSheet key={checkout.id} order={checkout}
+      onClose={() => setCheckout(null)}
+      onProtected={(protectedAttempt) => { paymentPending.current = protectedAttempt; }}
+      onVersion={(version) => {
+        const current = cart.getState().order;
+        if (current?.id !== checkout.id) return;
+        cart.setState({ order: { ...current, version } });
+        setCheckout({ ...checkout, version });
+        void client.invalidateQueries({ queryKey: orderKeys.detail(current.id) });
+        void client.invalidateQueries({ queryKey: orderKeys.lists });
+      }}
+      onSettled={(invoice) => {
+        client.setQueryData(["billing", "invoice", invoice.id], invoice);
+        client.setQueryData(["billing", "order-invoice", invoice.orderId], invoice);
+        void client.invalidateQueries({ queryKey: orderKeys.detail(invoice.orderId) });
+        void client.invalidateQueries({ queryKey: orderKeys.lists });
+        if (cart.getState().order?.id === invoice.orderId) clear();
+      }} />}
   </div>;
 }

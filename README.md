@@ -37,7 +37,7 @@ supabase db push "--remote=$env:MIGRATION_DATABASE_URL"
 supabase migration list "--remote=$env:MIGRATION_DATABASE_URL"
 ```
 
-The first migration creates `profiles`, `restaurant_settings` and `audit_logs`. The menu migration adds categories, items and portion variants. The POS migration adds orders, historical lines and the order number sequence. SQL in `supabase/migrations` is authoritative. Drizzle Kit provides schema tooling. Review subsequent DDL before allowing a database migration.
+The first migration creates `profiles`, `restaurant_settings` and `audit_logs`. The menu migration adds categories, items and portion variants. The POS migration adds orders, historical lines and the order number sequence. The billing migration adds restaurant billing tax settings, order billing adjustments, `invoice_counters`, immutable `invoices` and `payments`. SQL in `supabase/migrations` is authoritative. Drizzle Kit provides schema tooling. Review subsequent DDL before allowing a database migration.
 
 ## Provision the first Admin
 
@@ -66,4 +66,4 @@ pnpm start
 
 Playwright covers guest redirects, API denial, form validation and incorrect credentials. Point the suite at a dedicated test environment before using real staff fixtures. Set `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD`, `E2E_CASHIER_EMAIL`/`E2E_CASHIER_PASSWORD`, and `E2E_DISABLED_EMAIL`/`E2E_DISABLED_PASSWORD` in the test shell to enable the role, persistence, logout, tablet navigation and disabled-account checks. Supply `PLAYWRIGHT_BASE_URL` when testing an already started instance. Do not use production staff credentials.
 
-Set `E2E_ORDER_WRITE=1` and `E2E_MENU_WRITE=1` only with a disposable test database to exercise write workflows. See [point of sale and orders](docs/ORDERS.md) and [menu management](docs/MENU.md) for the API contracts, operational controls and test coverage. See [architecture](docs/ARCHITECTURE.md) and the [development plan](docs/DEVELOPMENT_PLAN.md) for phase boundaries.
+Set `E2E_ORDER_WRITE=1`, `E2E_MENU_WRITE=1` and `E2E_BILLING_WRITE=1` only with a disposable test database to exercise write workflows. See [billing, payments and invoices](docs/BILLING.md), [point of sale and orders](docs/ORDERS.md) and [menu management](docs/MENU.md) for the API contracts, operational controls and test coverage. See [architecture](docs/ARCHITECTURE.md) and the [development plan](docs/DEVELOPMENT_PLAN.md) for phase boundaries.

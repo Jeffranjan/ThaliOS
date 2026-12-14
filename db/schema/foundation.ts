@@ -56,6 +56,11 @@ export const restaurantSettings = pgTable("restaurant_settings", {
     .notNull()
     .default("none"),
   roundingIncrementPaise: integer("rounding_increment_paise"),
+  billingTaxMode: text("billing_tax_mode", { enum: ["UNREGISTERED", "INTRA_STATE", "INTER_STATE"] }),
+  packagingTaxRateBps: integer("packaging_tax_rate_bps"),
+  packagingTaxInclusive: boolean("packaging_tax_inclusive"),
+  deliveryTaxRateBps: integer("delivery_tax_rate_bps"),
+  deliveryTaxInclusive: boolean("delivery_tax_inclusive"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

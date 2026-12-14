@@ -64,7 +64,7 @@ export type PriceObservation = z.output<typeof observed>;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type OrderSnapshot = Pick<OrderItem, "menuItemId" | "menuItemVariantId" | "categoryId" | "categoryName" |
   "itemName" | "itemCode" | "variantName" | "dietaryType"> & PriceObservation;
-export type OrderDetails = Omit<typeof orders.$inferSelect, "createKey" | "createHash" | "createResponse"> & {
+export type OrderDetails = Omit<typeof orders.$inferSelect, "createKey" | "createHash" | "createResponse" | "billingAdjustments"> & {
   creatorName: string | null;
   updaterName: string | null;
   cancellerName: string | null;
@@ -72,7 +72,7 @@ export type OrderDetails = Omit<typeof orders.$inferSelect, "createKey" | "creat
   items: OrderItem[];
 };
 export type OrderListRow = Pick<OrderDetails, "id" | "orderNumber" | "orderType" | "status" | "version" |
-  "customerName" | "subtotalPaise" | "createdAt" | "updatedAt" | "creatorName"> & { itemCount: number };
+  "customerName" | "subtotalPaise" | "createdAt" | "updatedAt" | "creatorName"> & { itemCount: number; invoiceTotalPaise: number | null };
 export type OrderList = PageOf<OrderListRow> & { timezone: string };
 export type PriceChange = { index: number; current: OrderSnapshot };
 

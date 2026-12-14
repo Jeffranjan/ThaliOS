@@ -3,7 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { auditLogs, orderItems, orders, profiles, restaurantSettings } from "@/db/schema";
+import { auditLogs, invoices, orderItems, orders, profiles, restaurantSettings } from "@/db/schema";
 import { getDb } from "@/drizzle/db";
 import { ApiError } from "@/lib/api/http";
 import { getCatalog } from "@/lib/menu/read";
@@ -19,12 +19,12 @@ type PlannedLine = OrderSnapshot & { id?: string; quantity: number; notes: strin
 const creator = alias(profiles, "creator");
 const updater = alias(profiles, "updater");
 const canceller = alias(profiles, "canceller");
-const { createKey, createHash: hashColumn, createResponse, ...publicOrder } = getTableColumns(orders);
+const { createKey, createHash: hashColumn, createResponse, billingAdjustments, ...publicOrder } = getTableColumns(orders);
 const readSnapshot = { isolationLevel: "repeatable read", accessMode: "read only" } as const;
 
 const isoTime = (value: string) => new Date(value).toISOString();
 
-async function readLines(tx: Tx, id: string) {
+export async function readLines(tx: Tx, id: string) {
   return tx.select().from(orderItems).where(eq(orderItems.orderId, id)).orderBy(asc(orderItems.sortOrder), asc(orderItems.id));
 }
 
@@ -73,8 +73,9 @@ export function listOrders(input: OrderQuery): Promise<OrderList> {
       id: orders.id, orderNumber: orders.orderNumber, orderType: orders.orderType, status: orders.status,
       version: orders.version, customerName: orders.customerName, subtotalPaise: orders.subtotalPaise,
       createdAt: orders.createdAt, updatedAt: orders.updatedAt, creatorName: creator.fullName,
+      invoiceTotalPaise: invoices.grandTotalPaise,
       itemCount: sql<number>`(select coalesce(sum(quantity), 0) from public.order_items where order_id = ${orders.id})`.mapWith(Number),
-    }).from(orders).leftJoin(creator, eq(orders.createdBy, creator.id)).where(where)
+    }).from(orders).leftJoin(creator, eq(orders.createdBy, creator.id)).leftJoin(invoices, eq(invoices.orderId, orders.id)).where(where)
       .orderBy(desc(orders.createdAt), desc(orders.id)).limit(input.pageSize).offset((input.page - 1) * input.pageSize);
     return { rows: rows.map((row) => ({ ...row, createdAt: isoTime(row.createdAt), updatedAt: isoTime(row.updatedAt) })),
       total: total.total, page: input.page, pageSize: input.pageSize, timezone };
@@ -207,8 +208,8 @@ export function createOrder(actor: string, input: CreateOrder) {
   });
 }
 
-async function lockOpenOrder(tx: Tx, id: string, expectedVersion: number) {
-  const [current] = await tx.select(publicOrder).from(orders).where(eq(orders.id, id)).for("update");
+export async function lockOpenOrder(tx: Tx, id: string, expectedVersion: number) {
+  const [current] = await tx.select({ ...publicOrder, billingAdjustments }).from(orders).where(eq(orders.id, id)).for("update");
   if (!current) throw new ApiError(404, "ORDER_NOT_FOUND", "This order was not found.");
   if (current.status !== "OPEN") throw new ApiError(409, "ORDER_CLOSED", "This order is no longer open.");
   if (current.version !== expectedVersion) {

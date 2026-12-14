@@ -72,11 +72,11 @@ export function OrderHistory() {
         <div className="overflow-x-auto rounded-xl border bg-card">
           <table className="w-full text-left text-sm">
             <thead className="border-b bg-muted/45 text-xs text-muted-foreground">
-              <tr>{["Order", "Created", "Type", "Customer", "Items", "Subtotal", "Status", "Created by", "Actions"].map((column) =>
+              <tr>{["Order", "Created", "Type", "Customer", "Items", "Merchandise subtotal", "Final bill", "Status", "Created by", "Actions"].map((column) =>
                 <th key={column} scope="col" className="px-3 py-3 font-medium whitespace-nowrap">{column}</th>)}</tr>
             </thead>
             <tbody className="divide-y">
-              {list.data.rows.length === 0 && <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">
+              {list.data.rows.length === 0 && <tr><td colSpan={10} className="p-8 text-center text-muted-foreground">
                 {status === "COMPLETED" ? "No completed orders match these filters." : "No orders match these filters."}
               </td></tr>}
               {list.data.rows.map((order) => <tr key={order.id} className="align-middle">
@@ -86,6 +86,7 @@ export function OrderHistory() {
                 <td className="max-w-40 px-3 py-3 break-words">{order.customerName ?? "—"}</td>
                 <td className="px-3 py-3 tabular-nums">{order.itemCount}</td>
                 <td className="px-3 py-3 whitespace-nowrap tabular-nums">{formatPrice(order.subtotalPaise)}</td>
+                <td className="px-3 py-3 whitespace-nowrap tabular-nums">{order.invoiceTotalPaise === null ? "—" : formatPrice(order.invoiceTotalPaise)}</td>
                 <td className="px-3 py-3"><OrderStatusBadge status={order.status} /></td>
                 <td className="max-w-36 px-3 py-3 break-words">{order.creatorName ?? "—"}</td>
                 <td className="px-3 py-3"><div className="flex items-center gap-2">
