@@ -54,7 +54,7 @@ function Navigation({ staff }: { staff: Staff }) {
                       asChild
                       isActive={active}
                       tooltip={label}
-                      className="h-10 gap-3 rounded-lg px-3 text-sm font-medium group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0! [&>svg]:size-[18px]"
+                      className="group/nav h-10 gap-3 rounded-lg px-3 text-sm font-medium transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.98] group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0! [&>svg]:size-[18px] [&>svg]:transition-transform [&>svg]:duration-150 group-hover/nav:[&>svg]:scale-105"
                     >
                       <Link href={href} aria-current={active ? "page" : undefined} onNavigate={(event) => {
                         if (canNavigate(href, () => { setOpenMobile(false); router.push(href); })) setOpenMobile(false);

@@ -71,7 +71,7 @@ export function AuditSection() {
                     <tr><td colSpan={5} className="p-8 text-center text-muted-foreground">No audit entries match this filter.</td></tr>
                   )}
                   {query.data.rows.map((row) => (
-                    <tr key={row.id} className="align-top">
+                    <tr key={row.id} className="align-top transition-colors duration-150 hover:bg-muted/35">
                       <td className="px-3 py-3 whitespace-nowrap text-xs text-muted-foreground">
                         {orderTime(row.createdAt, query.data.timezone)}
                       </td>

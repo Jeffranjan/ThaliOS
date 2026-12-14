@@ -81,7 +81,7 @@ export function DashboardView({ staffName }: { staffName: string }) {
           })}>Retry</Button>
         </div>
       ) : data && (
-        <div className="space-y-6">
+        <div className="animate-in fade-in-0 space-y-6">
           <section aria-label="Key metrics" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Total Sales</CardTitle></CardHeader>
@@ -289,7 +289,7 @@ export function DashboardView({ staffName }: { staffName: string }) {
                   </thead>
                   <tbody className="divide-y tabular-nums">
                     {data.recentTransactions.map((tx) => (
-                      <tr key={tx.invoiceId}>
+                      <tr key={tx.invoiceId} className="transition-colors duration-150 hover:bg-muted/35">
                         <th scope="row" className="py-2 pr-3 font-medium whitespace-nowrap">
                           <Link href={"/invoices/" + tx.invoiceId} className="text-primary underline-offset-4 hover:underline">
                             {tx.invoiceNumber}

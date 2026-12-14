@@ -227,7 +227,7 @@ export function StaffSection({ currentAdminId }: { currentAdminId: string }) {
                   const isSelf = member.id === currentAdminId;
                   const isLastAdmin = member.role === "ADMIN" && member.isActive && list.data.activeAdminCount <= 1;
                   return (
-                    <tr key={member.id} className="align-middle">
+                    <tr key={member.id} className="align-middle transition-colors duration-150 hover:bg-muted/35">
                       <th scope="row" className="px-3 py-3 font-medium">
                         {member.fullName}
                         {isSelf && <span className="ml-2 text-xs font-normal text-muted-foreground">(You)</span>}

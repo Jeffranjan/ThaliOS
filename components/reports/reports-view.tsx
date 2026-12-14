@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { motion } from "motion/react";
 import { toast } from "sonner";
 import { useDebounced } from "@/components/menu/menu-client";
+import { layoutSpring } from "@/lib/motion";
+import { cn } from "cn";
 import { orderMessage, orderTime } from "@/components/orders/order-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,6 +44,7 @@ const taxModeLabels = {
 
 export function ReportsView() {
   const [tab, setTab] = useState<ReportTab>("overview");
+  const reportTabId = useId();
   const [selection, setSelection] = useState<DateSelection>({ preset: "today" });
 
   // Daily pagination & sort
@@ -217,19 +221,32 @@ export function ReportsView() {
       />
 
       <nav aria-label="Report sections" role="tablist" className="flex flex-wrap gap-1.5 rounded-xl border bg-card p-2">
-        {tabs.map((item) => (
-          <Button
-            key={item.id}
-            role="tab"
-            type="button"
-            size="sm"
-            variant={tab === item.id ? "default" : "ghost"}
-            aria-selected={tab === item.id}
-            onClick={() => setTab(item.id)}
-          >
-            {item.label}
-          </Button>
-        ))}
+        {tabs.map((item) => {
+          const selected = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              role="tab"
+              type="button"
+              aria-selected={selected}
+              onClick={() => setTab(item.id)}
+              className={cn(
+                "relative inline-flex h-8 cursor-pointer items-center justify-center rounded-md px-3 text-sm font-medium transition-[color,transform] duration-150 ease-out outline-none active:scale-[0.97] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                selected ? "text-primary-foreground" : "text-foreground hover:bg-accent hover:text-accent-foreground",
+              )}
+            >
+              {selected && (
+                <motion.span
+                  layoutId={`${reportTabId}-tab`}
+                  transition={layoutSpring}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-md bg-primary shadow-xs"
+                />
+              )}
+              <span className="relative z-10">{item.label}</span>
+            </button>
+          );
+        })}
       </nav>
 
       {!valid ? (

@@ -250,10 +250,7 @@ export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
       </div>
     </section>}
     <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(19rem,0.78fr)] xl:grid-cols-[minmax(0,1fr)_minmax(23rem,0.58fr)]">
-      <PosCatalog catalog={catalog} disabled={locked} onAdd={(snapshot) => {
-        cart.getState().add(snapshot);
-        toast.success("Added " + snapshot.itemName + (snapshot.variantName ? " · " + snapshot.variantName : ""), { id: "pos-cart-update", duration: 1400 });
-      }} />
+      <PosCatalog catalog={catalog} disabled={locked} onAdd={(snapshot) => cart.getState().add(snapshot)} />
       <CartPanel cart={cart} busy={busy} locked={ambiguous} needsReview={prices.length > 0} available={available} onSave={submit}
         onCheckout={() => submit(false, true)}
         onRetry={() => { if (retry.current) void save(retry.current); }}

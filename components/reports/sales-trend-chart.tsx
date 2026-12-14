@@ -62,7 +62,7 @@ export function SalesTrendChart({ bucketMode, buckets }: { bucketMode: BucketMod
                     <span
                       style={{ height: `${heightPct}%` }}
                       className={
-                        "block w-full max-w-8 rounded-t transition-colors " +
+                        "block w-full max-w-8 rounded-t transition-[height,background-color] duration-200 ease-out " +
                         (bucket.salesPaise > 0
                           ? selectedKey === bucket.key ? "bg-primary" : "bg-primary/80 hover:bg-primary"
                           : "bg-muted/60")

@@ -59,15 +59,14 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
     triggerPrint();
   }, [autoPrint, formatError, query.isSuccess, query.data]);
 
-  function selectFormat(next: PrintFormat, notify = true) {
+  function selectFormat(next: PrintFormat) {
     setFormat(next);
     setFormatError(false);
     window.history.replaceState(null, "", "/invoices/" + id + "/print?format=" + next);
-    if (notify) toast.info("Preview switched to " + printFormatLabels[next] + ".", { id: "print-format", duration: 1400 });
   }
 
   function handleSavePdf() {
-    if (format !== "a4") selectFormat("a4", false);
+    if (format !== "a4") selectFormat("a4");
     toast.info("Opening print dialog — choose 'Save as PDF' as the destination.", { id: "print-dialog", duration: 3000 });
     triggerPrint();
   }
@@ -126,7 +125,7 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
               size="sm"
               variant={currencyDisplay === "symbol" ? "secondary" : "ghost"}
               aria-pressed={currencyDisplay === "symbol"}
-              onClick={() => { setCurrencyDisplay("symbol"); toast.info("Currency display: ₹ Symbol", { id: "print-currency", duration: 1400 }); }}
+              onClick={() => setCurrencyDisplay("symbol")}
             >
               ₹ Symbol
             </Button>
@@ -134,7 +133,7 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
               size="sm"
               variant={currencyDisplay === "code" ? "secondary" : "ghost"}
               aria-pressed={currencyDisplay === "code"}
-              onClick={() => { setCurrencyDisplay("code"); toast.info("Currency display: INR Code", { id: "print-currency", duration: 1400 }); }}
+              onClick={() => setCurrencyDisplay("code")}
             >
               INR Code
             </Button>

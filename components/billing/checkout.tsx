@@ -2,16 +2,19 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Plus, Printer, Trash2 } from "lucide-react";
+import { Check, Loader2, Plus, Printer, Trash2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { OrderRequestError, orderMessage, orderRequest, orderTime } from "@/components/orders/order-client";
 import { formatPrice, parseHundredths } from "@/lib/menu/model";
+import { easeOut, layoutSpring, successSpring } from "@/lib/motion";
 import { maxPaise, type OrderDetails } from "@/lib/orders/model";
+import { cn } from "cn";
 import {
   adjustmentsSchema, emptyAdjustments, paymentLabels, paymentMethods, settlementInput,
   type Adjustments, type BillPreview, type InvoiceDetail, type PaymentInput, type SettlementInput,
@@ -70,6 +73,7 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
   const [uncertain, setUncertain] = useState<SettlementInput | null>(null);
   const [result, setResult] = useState<InvoiceDetail | null>(null);
   const inFlight = useRef(false);
+  const paymentTabId = useId();
   const preview = useQuery({
     queryKey: ["billing", "preview", order.id, order.version, selected ?? null],
     queryFn: () => orderRequest<BillPreview>("/" + order.id + "/billing/preview", "POST", { version: order.version, adjustments: selected }),
@@ -128,7 +132,7 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
     }
   }
 
-  function switchPayment(value: PaymentMode, currentPayable = payable, notify = false) {
+  function switchPayment(value: PaymentMode, currentPayable = payable) {
     setMode(value);
     setError("");
     if (currentPayable === 0) setAllocations([]);
@@ -137,9 +141,6 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
       const second = availableMethods[1] ?? first;
       setAllocations([newAllocation(first), newAllocation(second)]);
     } else setAllocations([newAllocation(value, decimal(currentPayable))]);
-    if (notify) {
-      toast.info((value === "SPLIT" ? "Split payment" : paymentLabels[value]) + " selected.", { id: "billing-method", duration: 1400 });
-    }
   }
 
   function patchAllocation(key: string, change: Partial<Allocation>) {
@@ -211,7 +212,6 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
       else if (mode !== "SPLIT") setAllocations((rows) => rows.map((row) => ({ ...row, amount: decimal(payable) })));
       setReviewed(active.fingerprint);
       setError("");
-      toast.info(payable === 0 ? "Review zero-value bill settlement." : "Ready to record " + formatPrice(payable) + " payment.", { id: "billing-pay-step", duration: 1500 });
     }
   };
   const chargeHint = (tax: BillPreview["packagingTax"] | undefined) => tax
@@ -224,9 +224,24 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
         <SheetTitle className="text-lg">{result ? "Order settled" : paying ? "Record payment" : "Review bill"}</SheetTitle>
         <SheetDescription>{order.orderNumber}{result ? " · " + result.invoiceNumber : ""}</SheetDescription>
       </SheetHeader>
-      {result ? <div className="min-h-0 space-y-4 overflow-y-auto p-4">
+      {result ? <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: easeOut }}
+        className="min-h-0 space-y-4 overflow-y-auto p-4"
+      >
         <div className="rounded-lg border bg-accent p-4">
-          <div className="flex items-center gap-2 font-semibold"><Check aria-hidden="true" className="size-4" />{formatPrice(result.grandTotalPaise)} settled</div>
+          <div className="flex items-center gap-2.5 font-semibold">
+            <motion.span
+              initial={{ scale: 0.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={successSpring}
+              className="grid size-6 shrink-0 place-items-center rounded-full bg-emerald-600 text-white"
+            >
+              <Check aria-hidden="true" className="size-3.5 stroke-[2.5]" />
+            </motion.span>
+            {formatPrice(result.grandTotalPaise)} settled
+          </div>
           <p className="mt-1 text-sm text-muted-foreground">{orderTime(result.issuedAt, result.snapshot.issuer.timezone)}</p>
         </div>
         <PaymentSummary payments={result.payments} />
@@ -240,7 +255,7 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
           <Button asChild variant="outline"><Link href={"/orders/" + order.id}>View order</Link></Button>
           <Button variant="outline" onClick={close}>Start new order</Button>
         </div>
-      </div> : <>
+      </motion.div> : <>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
           {!paying && <details className="rounded-lg border">
             <summary className="cursor-pointer px-3 py-3 text-sm font-semibold">Discount and charges</summary>
@@ -271,60 +286,96 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
               {active && selected && <Button variant="outline" size="sm" onClick={() => void saveDraft()} disabled={locked}>Save adjustments</Button>}
             </div>
           </details>}
-          {preview.isPending && !uncertain && <p role="status" className="text-sm text-muted-foreground">Calculating bill…</p>}
+          {preview.isPending && !uncertain && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 aria-hidden="true" className="size-4 animate-spin" /> Calculating bill…
+          </p>}
           {preview.isError && !uncertain && <div className="space-y-2 text-sm">
             <p role="alert" className="text-destructive">{orderMessage(preview.error)}</p>
             {missingOrder ? <Button asChild variant="outline" size="sm"><Link href={"/orders/" + order.id}>View saved order</Link></Button>
               : <Button variant="outline" size="sm" onClick={() => void preview.refetch()}>Retry preview</Button>}
           </div>}
-          {active && !paying && <div className="rounded-lg border p-4"><BillTotals bill={active.bill} /></div>}
-          {paying && saved && <>
+          {active && !paying && <div className="animate-in fade-in-0 rounded-lg border p-4"><BillTotals bill={active.bill} /></div>}
+          {paying && saved && <div className="animate-in fade-in-0 space-y-4">
             <div className="flex justify-between gap-2 rounded-lg border bg-accent p-4 font-semibold">
               <span>Amount payable</span><span className="tabular-nums">{formatPrice(payable)}</span>
             </div>
             {payable === 0 ? <p className="text-sm text-muted-foreground">No payment is needed for this zero-value bill.</p> : <>
               <div className="grid grid-cols-4 gap-1 rounded-md bg-muted p-1" aria-label="Payment method">
-                {([...availableMethods, "SPLIT"] as const).map((method) => <Button key={method} className="px-1 sm:px-2" size="sm"
-                  variant={method === mode ? "outline" : "ghost"} aria-pressed={method === mode} disabled={locked}
-                  onClick={() => switchPayment(method, payable, true)}>{method === "SPLIT" ? "Split" : paymentLabels[method]}</Button>)}
-              </div>
-              <div className="space-y-2">
-                {allocations.map((allocation, index) => {
-                  const amount = parseHundredths(allocation.amount) ?? 0;
-                  const tendered = parseHundredths(allocation.tendered);
-                  const suffix = mode === "SPLIT" ? " " + (index + 1) : "";
-                  return <section key={allocation.key} className="space-y-2 rounded-lg border p-3 text-sm" aria-label={"Payment allocation" + suffix}>
-                    {mode === "SPLIT" && <div className="flex items-end gap-2">
-                      <label className="grid flex-1 gap-1">Method{suffix}
-                        <select className={inputClass} value={allocation.method} disabled={locked} onChange={(event) => {
-                          const method = availableMethods.find((value) => value === event.target.value);
-                          if (method) patchAllocation(allocation.key, { method, tendered: "", reference: "" });
-                        }}>{availableMethods.map((method) => <option key={method} value={method}>{paymentLabels[method]}</option>)}</select>
-                      </label>
-                      <Button size="icon" variant="outline" aria-label={"Remove allocation" + suffix} disabled={locked || allocations.length === 1}
-                        onClick={() => setAllocations((rows) => rows.filter(({ key }) => key !== allocation.key))}><Trash2 /></Button>
-                    </div>}
-                    {mode === "SPLIT" && <label className="grid gap-1">Applied amount{suffix} (₹)
-                      <Input inputMode="decimal" value={allocation.amount} disabled={locked}
-                        onChange={(event) => patchAllocation(allocation.key, { amount: event.target.value })} /></label>}
-                    {allocation.method === "CASH" ? <div className="grid gap-2">
-                      <label className="grid gap-1">Cash received{suffix} (₹)<Input inputMode="decimal" value={allocation.tendered}
-                        disabled={locked} onChange={(event) => patchAllocation(allocation.key, { tendered: event.target.value })} /></label>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-muted-foreground">Change to return {formatPrice(Math.max(0, (tendered ?? 0) - amount))}</span>
-                        <div className="flex flex-wrap gap-1">
-                          <Button variant="outline" size="sm" disabled={locked || amount === 0} onClick={() =>
-                            patchAllocation(allocation.key, { tendered: decimal(amount) })}>Exact cash</Button>
-                          {[10_000, 20_000, 50_000].map((denom) => <Button key={denom} variant="outline" size="sm"
-                            disabled={locked || amount === 0 || denom < amount}
-                            onClick={() => patchAllocation(allocation.key, { tendered: decimal(denom) })}>₹{denom / 100}</Button>)}
-                        </div>
-                      </div>
-                    </div> : <label className="grid gap-1">Transaction reference{suffix} (optional)
-                      <Input maxLength={80} autoComplete="off" value={allocation.reference} disabled={locked}
-                        onChange={(event) => patchAllocation(allocation.key, { reference: event.target.value })} /></label>}
-                  </section>;
+                {([...availableMethods, "SPLIT"] as const).map((method) => {
+                  const selected = method === mode;
+                  return (
+                    <button
+                      key={method}
+                      type="button"
+                      aria-pressed={selected}
+                      disabled={locked}
+                      onClick={() => switchPayment(method)}
+                      className={cn(
+                        "relative inline-flex h-8 cursor-pointer items-center justify-center rounded-md px-1 text-xs font-medium transition-[color,transform] duration-150 ease-out outline-none active:scale-[0.97] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100 sm:px-2",
+                        selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {selected && (
+                        <motion.span
+                          layoutId={`${paymentTabId}-method`}
+                          transition={layoutSpring}
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-md border bg-background shadow-xs"
+                        />
+                      )}
+                      <span className="relative z-10">{method === "SPLIT" ? "Split" : paymentLabels[method]}</span>
+                    </button>
+                  );
                 })}
+              </div>
+              <div className="relative space-y-2">
+                <AnimatePresence initial={false} mode="popLayout">
+                  {allocations.map((allocation, index) => {
+                    const amount = parseHundredths(allocation.amount) ?? 0;
+                    const tendered = parseHundredths(allocation.tendered);
+                    const suffix = mode === "SPLIT" ? " " + (index + 1) : "";
+                    return <motion.section
+                      key={allocation.key}
+                      layout="position"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, x: 10, pointerEvents: "none" }}
+                      transition={{ duration: 0.16, ease: easeOut }}
+                      className="space-y-2 rounded-lg border bg-card p-3 text-sm"
+                      aria-label={"Payment allocation" + suffix}
+                    >
+                      {mode === "SPLIT" && <div className="flex items-end gap-2">
+                        <label className="grid flex-1 gap-1">Method{suffix}
+                          <select className={inputClass} value={allocation.method} disabled={locked} onChange={(event) => {
+                            const method = availableMethods.find((value) => value === event.target.value);
+                            if (method) patchAllocation(allocation.key, { method, tendered: "", reference: "" });
+                          }}>{availableMethods.map((method) => <option key={method} value={method}>{paymentLabels[method]}</option>)}</select>
+                        </label>
+                        <Button size="icon" variant="outline" aria-label={"Remove allocation" + suffix} disabled={locked || allocations.length === 1}
+                          onClick={() => setAllocations((rows) => rows.filter(({ key }) => key !== allocation.key))}><Trash2 /></Button>
+                      </div>}
+                      {mode === "SPLIT" && <label className="grid gap-1">Applied amount{suffix} (₹)
+                        <Input inputMode="decimal" value={allocation.amount} disabled={locked}
+                          onChange={(event) => patchAllocation(allocation.key, { amount: event.target.value })} /></label>}
+                      {allocation.method === "CASH" ? <div className="grid gap-2">
+                        <label className="grid gap-1">Cash received{suffix} (₹)<Input inputMode="decimal" value={allocation.tendered}
+                          disabled={locked} onChange={(event) => patchAllocation(allocation.key, { tendered: event.target.value })} /></label>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-muted-foreground">Change to return {formatPrice(Math.max(0, (tendered ?? 0) - amount))}</span>
+                          <div className="flex flex-wrap gap-1">
+                            <Button variant="outline" size="sm" disabled={locked || amount === 0} onClick={() =>
+                              patchAllocation(allocation.key, { tendered: decimal(amount) })}>Exact cash</Button>
+                            {[10_000, 20_000, 50_000].map((denom) => <Button key={denom} variant="outline" size="sm"
+                              disabled={locked || amount === 0 || denom < amount}
+                              onClick={() => patchAllocation(allocation.key, { tendered: decimal(denom) })}>₹{denom / 100}</Button>)}
+                          </div>
+                        </div>
+                      </div> : <label className="grid gap-1">Transaction reference{suffix} (optional)
+                        <Input maxLength={80} autoComplete="off" value={allocation.reference} disabled={locked}
+                          onChange={(event) => patchAllocation(allocation.key, { reference: event.target.value })} /></label>}
+                    </motion.section>;
+                  })}
+                </AnimatePresence>
               </div>
               {mode === "SPLIT" && <Button variant="outline" size="sm" disabled={locked || allocations.length >= 12}
                 onClick={() => setAllocations((rows) => [...rows, newAllocation(primaryMethod, remaining > 0 ? decimal(remaining) : "")])}><Plus /> Add allocation</Button>}
@@ -334,7 +385,7 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
               {allocations.some((payment) => payment.method !== "CASH") &&
                 <p className="text-xs text-muted-foreground">Confirm UPI or card payment in the channel where it was received. ThaliOS records payment manually.</p>}
             </>}
-          </>}
+          </div>}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </div>
         <footer className="flex flex-wrap justify-end gap-2 border-t bg-card p-4">

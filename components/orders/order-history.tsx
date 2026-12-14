@@ -69,7 +69,7 @@ export function OrderHistory() {
       : list.isError ? <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4 text-sm text-destructive">
         {orderMessage(list.error)} <Button variant="outline" onClick={() => void list.refetch().then((res) => { if (res.isError) toast.error(orderMessage(res.error)); else toast.success("Orders refreshed.", { id: "orders-retry", duration: 1500 }); })}>Retry</Button>
       </div>
-      : <>
+      : <div className="animate-in fade-in-0 space-y-5">
         <div className="overflow-x-auto rounded-xl border bg-card">
           <table className="w-full text-left text-sm">
             <thead className="border-b bg-muted/45 text-xs text-muted-foreground">
@@ -80,7 +80,7 @@ export function OrderHistory() {
               {list.data.rows.length === 0 && <tr><td colSpan={10} className="p-8 text-center text-muted-foreground">
                 {status === "COMPLETED" ? "No completed orders match these filters." : "No orders match these filters."}
               </td></tr>}
-              {list.data.rows.map((order) => <tr key={order.id} className="align-middle">
+              {list.data.rows.map((order) => <tr key={order.id} className="align-middle transition-colors duration-150 hover:bg-muted/35">
                 <th scope="row" className="px-3 py-3 whitespace-nowrap">
                   <Link className="font-medium text-primary underline-offset-4 hover:underline" href={"/orders/" + order.id}>{order.orderNumber}</Link>
                   {order.invoiceNumber && <span className="block text-xs font-normal text-muted-foreground">{order.invoiceNumber}</span>}
@@ -116,6 +116,6 @@ export function OrderHistory() {
             <Button variant="outline" size="icon" aria-label="Next orders page" disabled={page * list.data.pageSize >= list.data.total} onClick={() => setPage(page + 1)}><ChevronRight /></Button>
           </div>
         </div>
-      </>}
+      </div>}
   </div>;
 }

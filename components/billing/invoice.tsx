@@ -95,10 +95,7 @@ export function InvoiceView({ id, preferences = defaultReceiptPreferences }: { i
           value={format}
           onChange={(event) => {
             const next = printFormats.find((item) => item === event.target.value);
-            if (next) {
-              setFormat(next);
-              toast.info("Print format: " + printFormatLabels[next], { id: "invoice-format", duration: 1400 });
-            }
+            if (next) setFormat(next);
           }}
         >
           {printFormats.map((option) => <option key={option} value={option}>{printFormatLabels[option]}</option>)}

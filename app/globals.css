@@ -77,13 +77,120 @@
   --color-brand-highlight: var(--brand-highlight);
 }
 
+@keyframes thali-enter {
+  from {
+    opacity: var(--thali-enter-opacity, 1);
+    transform: translate3d(var(--thali-enter-x, 0), var(--thali-enter-y, 0), 0) scale(var(--thali-enter-scale, 1));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes thali-exit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: var(--thali-exit-opacity, 1);
+    transform: translate3d(var(--thali-exit-x, 0), var(--thali-exit-y, 0), 0) scale(var(--thali-exit-scale, 1));
+  }
+}
+
+@utility animate-in {
+  animation: thali-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@utility animate-out {
+  animation: thali-exit 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@utility fade-in-0 {
+  --thali-enter-opacity: 0;
+}
+
+@utility fade-out-0 {
+  --thali-exit-opacity: 0;
+}
+
+@utility zoom-in-95 {
+  --thali-enter-scale: 0.96;
+}
+
+@utility zoom-out-95 {
+  --thali-exit-scale: 0.96;
+}
+
+@utility slide-in-from-top-2 {
+  --thali-enter-y: -0.5rem;
+}
+
+@utility slide-in-from-bottom-2 {
+  --thali-enter-y: 0.5rem;
+}
+
+@utility slide-in-from-left-2 {
+  --thali-enter-x: -0.5rem;
+}
+
+@utility slide-in-from-right-2 {
+  --thali-enter-x: 0.5rem;
+}
+
+@utility slide-in-from-right {
+  --thali-enter-x: 100%;
+}
+
+@utility slide-out-to-right {
+  --thali-exit-x: 100%;
+}
+
+@utility slide-in-from-left {
+  --thali-enter-x: -100%;
+}
+
+@utility slide-out-to-left {
+  --thali-exit-x: -100%;
+}
+
+@utility slide-in-from-top {
+  --thali-enter-y: -100%;
+}
+
+@utility slide-out-to-top {
+  --thali-exit-y: -100%;
+}
+
+@utility slide-in-from-bottom {
+  --thali-enter-y: 100%;
+}
+
+@utility slide-out-to-bottom {
+  --thali-exit-y: 100%;
+}
+
 @layer base {
   * { @apply border-border; }
   body { @apply bg-background font-sans text-foreground; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @media print {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
   body {
     background: #ffffff !important;
     color: #000000 !important;
