@@ -2,7 +2,7 @@
 
 Every order. Every bill. Simplified.
 
-ThaliOS is a single-outlet restaurant POS under development. The protected staff workspace includes menu and category management. The POS, orders, sales and settings routes are placeholders.
+ThaliOS is a single-outlet restaurant POS under development. The protected staff workspace includes menu and category management, the point of sale and order history. Sales and settings are planned for later phases.
 
 ## Setup
 
@@ -37,7 +37,7 @@ supabase db push "--remote=$env:MIGRATION_DATABASE_URL"
 supabase migration list "--remote=$env:MIGRATION_DATABASE_URL"
 ```
 
-The first migration creates `profiles`, `restaurant_settings` and `audit_logs`. The menu migration adds categories, items and portion variants. SQL in `supabase/migrations` is authoritative. Drizzle Kit provides schema tooling and does not apply these migrations. Review subsequent DDL before allowing a database migration.
+The first migration creates `profiles`, `restaurant_settings` and `audit_logs`. The menu migration adds categories, items and portion variants. The POS migration adds orders, historical lines and the order number sequence. SQL in `supabase/migrations` is authoritative. Drizzle Kit provides schema tooling. Review subsequent DDL before allowing a database migration.
 
 ## Provision the first Admin
 
@@ -66,4 +66,4 @@ pnpm start
 
 Playwright covers guest redirects, API denial, form validation and incorrect credentials. Point the suite at a dedicated test environment before using real staff fixtures. Set `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD`, `E2E_CASHIER_EMAIL`/`E2E_CASHIER_PASSWORD`, and `E2E_DISABLED_EMAIL`/`E2E_DISABLED_PASSWORD` in the test shell to enable the role, persistence, logout, tablet navigation and disabled-account checks. Supply `PLAYWRIGHT_BASE_URL` when testing an already started instance. Do not use production staff credentials.
 
-See [menu management](docs/MENU.md) for the staff permissions, catalog API, development seed and menu tests. See [architecture](docs/ARCHITECTURE.md) and the [development plan](docs/DEVELOPMENT_PLAN.md) for boundaries and conventions.
+Set `E2E_ORDER_WRITE=1` and `E2E_MENU_WRITE=1` only with a disposable test database to exercise write workflows. See [point of sale and orders](docs/ORDERS.md) and [menu management](docs/MENU.md) for the API contracts, operational controls and test coverage. See [architecture](docs/ARCHITECTURE.md) and the [development plan](docs/DEVELOPMENT_PLAN.md) for phase boundaries.

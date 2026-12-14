@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, public readonly code: string, message: string) {
+  constructor(public readonly status: number, public readonly code: string, message: string, public readonly details?: unknown) {
     super(message);
   }
 }
@@ -22,7 +22,7 @@ export function apiSuccess<T>(data: T, status = 200) {
 export function apiFailure(error: unknown, operation: string) {
   if (error instanceof ApiError) {
     return NextResponse.json(
-      { success: false, error: { code: error.code, message: error.message } },
+      { success: false, error: { code: error.code, message: error.message, details: error.details } },
       { status: error.status, headers: privateHeaders },
     );
   }

@@ -11,6 +11,7 @@ ThaliOS is a single-outlet modular monolith using the Next.js App Router. Reposi
 | `lib/auth`, `lib/env`, `lib/api` | Staff access, environment validation and HTTP contracts |
 | `lib/supabase`, `drizzle`, `db/schema` | SSR clients, pooled server access and typed table mappings |
 | `lib/menu`, `components/menu` | Menu validation, queries, audited mutations and Admin presentation |
+| `lib/orders`, `components/orders` | POS cart, order history, transactional order services and snapshot contracts |
 | `supabase/migrations` | Authoritative, reviewable Postgres DDL and access policies |
 | `tests`, `docs` | Verification and operating conventions |
 
@@ -25,6 +26,7 @@ Next.js Proxy renews Supabase Auth cookies and marks auth responses private. The
 | `GET /api/auth/me` | Own active profile | Own active profile |
 | Menu management APIs | Yes | No |
 | Sellable menu catalog | Yes | Read-only |
+| Order APIs | List, create, edit open orders, cancel open orders | Same |
 
 Privileged Postgres access runs only on the server and may bypass RLS. Perform checks before business reads and writes. The only client table grant is authenticated read of the user’s own active profile. Profiles cannot be changed by clients. Restaurant settings and audit logs have RLS and no client grants. Keep logs free of raw request bodies, provider messages, credentials and tokens.
 
@@ -32,12 +34,14 @@ Privileged Postgres access runs only on the server and may bypass RLS. Perform c
 
 Version-controlled SQL defines complete constraints, policies, grants and triggers. Drizzle maps the schema for server queries. Keep the typed mappings and SQL aligned when evolving columns. Auth user IDs are the profile IDs. Restaurant settings have a checked singleton key. Tax defaults are nullable and a rate is represented in basis points. Rounding increments are in paise. Audit entries support a nullable actor ID so system events and retained records can be modeled.
 
-Use TanStack Query for remote state and local component state for interactions. Define keys by feature and resource, for example `["orders", "detail", id]`, and invalidate related keys after a successful mutation. Introduce Zustand only for a concrete shared client workflow such as the future POS cart.
+Use TanStack Query for remote state and local component state for interactions. Define keys by feature and resource, for example `["orders", "detail", id]`, and invalidate related keys after a successful mutation. The POS uses Zustand for the working cart and metadata, and replaces them with authoritative data after saving.
 
 Menu mutations invalidate menu list, detail and catalog queries. The menu service applies category, item and portion sellability to both the administrative availability filter and the catalog. See [menu management](MENU.md) for the database and API contracts.
 
+Order mutations use transactions and preserve historical menu snapshots. An actor-scoped creation key prevents duplicate saves. Editing and cancellation agree on the same version check and row lock. See [point of sale and orders](ORDERS.md) for the schema, lifecycle and contracts.
+
 ## Request contracts
 
-Success responses use `{ success: true, data }`. Errors use `{ success: false, error: { code, message } }`. Validate external input with Zod and use the reusable API helpers for errors and authentication. Never return stack traces or database/provider errors.
+Success responses use `{ success: true, data }`. Errors use `{ success: false, error: { code, message } }` with optional structured `details`. Validate external input with Zod and use the reusable API helpers for errors and authentication. Never return stack traces or database/provider errors.
 
 Future money values use integer paise or exact decimals. Final financial calculations belong on the server. Mutations must be transactional, settlement idempotent, historical price and tax snapshots retained, and finalized invoices protected from silent edits and deletion.

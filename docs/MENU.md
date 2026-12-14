@@ -1,6 +1,6 @@
 # Menu and category management
 
-Use the Admin-only `/menu` workspace for categories, items and portions. POS consumers have a separate read-only catalog. Phase 2 provides menu source data for later order snapshots.
+Use the Admin-only `/menu` workspace for categories, items and portions. The [POS workspace](ORDERS.md) uses the read-only catalog to display available items and resolve new order snapshots.
 
 ## Database
 
@@ -39,7 +39,7 @@ Responses follow the shared `{ success, data }` or `{ success, error: { code, me
 
 Lists return `{ rows, page, pageSize, total }`. Use `search`, `archived=active|archived|all`, `page`, `pageSize` (maximum 100), `sortBy` and `sortOrder=asc|desc`. Item lists also support `categoryId`, `dietaryType` and `availability=all|available|unavailable`. Category sorts are `display` and `name`; items additionally support `code` and `updated`. The displayed price range includes active portions, even temporarily unavailable ones. The catalog includes only sellable data.
 
-Catalog response data contains `categories[]` with stable IDs, names, descriptions and ordered `items[]`. Items have stable IDs, names, codes, descriptions, dietary types, pricing types, effective `tax: { rateBps, inclusive }` and either a fixed `pricePaise` or available `variants[]` with stable IDs, names and full prices. Categories with no sellable items are omitted. Keep the catalog IDs and snapshot the selected values when the order phase is implemented.
+Catalog response data contains `categories[]` with stable IDs, names, descriptions and ordered `items[]`. Items have stable IDs, names, codes, descriptions, dietary types, pricing types, effective `tax: { rateBps, inclusive }` and either a fixed `pricePaise` or available `variants[]` with stable IDs, names and full prices. Categories with no sellable items are omitted. Saved orders retain the selected IDs and historical snapshots.
 
 On create, omit the item code or send an empty string to generate it. An empty code during edit keeps the current code. Send the complete desired list of active variants with each item edit. Use `confirmPricingChange: true` after confirming a change between fixed and variant pricing.
 
@@ -47,7 +47,7 @@ On create, omit the item code or send an empty string to generate it. An empty c
 
 Follow the [Supabase CLI migration commands](../README.md#database-migrations). Review the dry run before applying the `menu_management` migration to any hosted database.
 
-If you have a local copy of `scripts/seed-menu.mjs`, you can use it to load 6 categories and 24 representative items into a disposable local database with both migrations applied. Git ignores `scripts/`, so fresh checkouts require a separate copy of the script. It refuses non-loopback URLs and existing menu rows outside the seed. Running it again preserves existing rows.
+If you have a local copy of `scripts/seed-menu.mjs`, you can use it to load 6 categories and 24 representative items into a disposable local database with the foundation and menu migrations applied. Git ignores `scripts/`, so fresh checkouts require a separate copy of the script. It refuses non-loopback URLs and existing menu rows outside the seed. Running it again preserves existing rows.
 
 ```powershell
 $env:MENU_SEED_DATABASE_URL = '<local PostgreSQL connection URI>'

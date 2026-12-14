@@ -10,6 +10,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, Si
 import { logout } from "@/lib/auth/actions";
 import { canAccess, destinations, landingPage } from "@/lib/auth/policy";
 import type { Staff } from "@/lib/auth/session";
+import { WorkspaceNavigationProvider, useWorkspaceNavigation } from "./workspace-navigation";
 
 const icons = {
   "/dashboard": LayoutDashboard,
@@ -22,6 +23,7 @@ const icons = {
 
 function Navigation({ staff }: { staff: Staff }) {
   const pathname = usePathname();
+  const canNavigate = useWorkspaceNavigation();
   const logoutForm = useRef<HTMLFormElement>(null);
   const { setOpenMobile, isMobile } = useSidebar();
   const roleLabel = staff.role === "ADMIN" ? "Admin" : "Cashier";
@@ -30,7 +32,7 @@ function Navigation({ staff }: { staff: Staff }) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border p-4 group-data-[collapsible=icon]:px-2">
-        <Link href={landingPage(staff.role)} className="w-fit rounded-md [&>span>span:last-child]:group-data-[collapsible=icon]:hidden" aria-label="ThaliOS home"><Brand /></Link>
+        <Link href={landingPage(staff.role)} onNavigate={(event) => { if (!canNavigate(landingPage(staff.role))) event.preventDefault(); }} className="w-fit rounded-md [&>span>span:last-child]:group-data-[collapsible=icon]:hidden" aria-label="ThaliOS home"><Brand /></Link>
       </SidebarHeader>
       <SidebarContent className="py-3">
         <SidebarGroup>
@@ -42,7 +44,10 @@ function Navigation({ staff }: { staff: Staff }) {
                 return (
                   <SidebarMenuItem key={href}>
                     <SidebarMenuButton asChild size="lg" isActive={active} tooltip={label}>
-                      <Link href={href} aria-current={active ? "page" : undefined} onClick={() => setOpenMobile(false)}>
+                      <Link href={href} aria-current={active ? "page" : undefined} onNavigate={(event) => {
+                        if (canNavigate(href)) setOpenMobile(false);
+                        else event.preventDefault();
+                      }}>
                         <Icon aria-hidden="true" /><span>{label}</span>
                       </Link>
                     </SidebarMenuButton>
@@ -68,7 +73,7 @@ function Navigation({ staff }: { staff: Staff }) {
               <DropdownMenuContent side={isMobile ? "top" : "right"} align="end" className="w-56">
                 <DropdownMenuLabel className="truncate">{staff.fullName}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => logoutForm.current?.requestSubmit()}>
+                <DropdownMenuItem onSelect={() => { if (canNavigate("/login")) logoutForm.current?.requestSubmit(); }}>
                   <LogOut aria-hidden="true" /> Sign out
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -81,17 +86,20 @@ function Navigation({ staff }: { staff: Staff }) {
 }
 
 export function AppShell({ staff, children }: { staff: Staff; children: ReactNode }) {
+  const pos = usePathname() === "/pos";
   return (
-    <SidebarProvider>
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-background focus:p-4">Skip to content</a>
-      <Navigation staff={staff} />
-      <SidebarInset id="main-content" tabIndex={-1}>
-        <header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b bg-card px-4 sm:px-6">
-          <SidebarTrigger className="size-10" aria-label="Toggle navigation" />
-          <span className="text-sm font-medium text-muted-foreground">ThaliOS workspace</span>
-        </header>
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 sm:py-10">{children}</div>
-      </SidebarInset>
-    </SidebarProvider>
+    <WorkspaceNavigationProvider>
+      <SidebarProvider>
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-background focus:p-4">Skip to content</a>
+        <Navigation staff={staff} />
+        <SidebarInset id="main-content" tabIndex={-1} className="min-w-0">
+          <header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b bg-card px-4 sm:px-6">
+            <SidebarTrigger className="size-10" aria-label="Toggle navigation" />
+            <span className="text-sm font-medium text-muted-foreground">ThaliOS workspace</span>
+          </header>
+          <div className={"mx-auto w-full px-4 py-8 sm:px-8 sm:py-10 " + (pos ? "max-w-[100rem]" : "max-w-6xl")}>{children}</div>
+        </SidebarInset>
+      </SidebarProvider>
+    </WorkspaceNavigationProvider>
   );
 }

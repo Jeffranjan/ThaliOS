@@ -12,8 +12,14 @@
 - Keep a typed read-only catalog for Admins and Cashiers. Verify its eligibility rules before using it in POS.
 - Review and apply the [menu migration](MENU.md#migrate-seed-and-test) and smoke-test the hosted Admin menu and Cashier catalog before starting Phase 3.
 
+## Phase 3 point of sale and orders
+
+- Use the Phase 2 catalog in POS. Support cart, portions, customer details, notes and saved open orders for Admins and Cashiers.
+- Hold and resume open orders, edit with version checks, and cancel with a recorded reason. Preserve order history and price and tax snapshots for settlement.
+- Review and apply the [POS migration](ORDERS.md#migration-and-verification) in the approved environment. Smoke-test the hosted order lifecycle before starting Phase 4.
+
 ## Later phases
 
-Add POS and orders, billing and manual payment recording, finalized invoices and printing, sales reporting, and restaurant settings. Keep the financial rules in the architecture document throughout those phases.
+Add billing and manual payment recording, finalized invoices and printing, sales reporting, and restaurant settings. Keep the financial rules in the architecture document throughout those phases.
 
 Deferred scope includes tables and floor plans, kitchen displays, inventory and recipes, multi-tenancy and multiple outlets, offline sync, payment gateways, delivery integrations, CRM, loyalty and realtime infrastructure.

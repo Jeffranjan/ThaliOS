@@ -1,9 +1,9 @@
 import "server-only";
-import { and, asc, count, desc, eq, getTableColumns, ilike, isNotNull, isNull, not, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, isNotNull, isNull, not, or, sql } from "drizzle-orm";
 import { categories, menuItems, menuVariants, restaurantSettings } from "@/db/schema";
 import { getDb } from "@/drizzle/db";
 import { ApiError } from "@/lib/api/http";
-import { effectiveTax, type CategoryQuery, type ItemQuery, type MenuCatalog, type CatalogItem, type CatalogVariant, type TaxDefaults } from "./model";
+import { effectiveTax, type CategoryQuery, type ItemQuery, type MenuCatalog, type CatalogItem } from "./model";
 
 const readSnapshot = { isolationLevel: "repeatable read", accessMode: "read only" } as const;
 const itemCount = sql<number>`(select count(*) from public.menu_items where category_id = ${categories.id} and archived_at is null)`.mapWith(Number);
@@ -86,49 +86,45 @@ export async function getItem(id: string) {
   }, readSnapshot);
 }
 
-export async function getCatalog(): Promise<MenuCatalog> {
-  return getDb().transaction(async (tx) => {
-    const [settings] = await tx.select({ rateBps: restaurantSettings.defaultTaxRateBps, inclusive: restaurantSettings.defaultTaxInclusive })
-      .from(restaurantSettings).where(eq(restaurantSettings.id, 1));
-    const defaults: TaxDefaults = settings ?? { rateBps: null, inclusive: null };
-    const rows = await tx.select({ item: menuItems, category: {
-      id: categories.id, name: categories.name, description: categories.description, sortOrder: categories.sortOrder,
-    } }).from(menuItems).innerJoin(categories, eq(menuItems.categoryId, categories.id)).where(sellable)
-      .orderBy(asc(categories.sortOrder), asc(categories.id), asc(menuItems.sortOrder), asc(menuItems.id));
+export async function getCatalog(
+  db: Pick<ReturnType<typeof getDb>, "select"> = getDb(),
+  itemIds?: string[],
+): Promise<MenuCatalog> {
+  const rows = await db.select({
+    item: menuItems,
+    category: { id: categories.id, name: categories.name, description: categories.description, sortOrder: categories.sortOrder },
+    variant: { id: menuVariants.id, name: menuVariants.name, pricePaise: menuVariants.pricePaise, sortOrder: menuVariants.sortOrder },
+    rateBps: restaurantSettings.defaultTaxRateBps,
+    inclusive: restaurantSettings.defaultTaxInclusive,
+  }).from(menuItems)
+    .innerJoin(categories, eq(menuItems.categoryId, categories.id))
+    .leftJoin(menuVariants, and(eq(menuVariants.menuItemId, menuItems.id),
+      isNull(menuVariants.archivedAt), eq(menuVariants.isAvailable, true)))
+    .leftJoin(restaurantSettings, eq(restaurantSettings.id, 1))
+    .where(and(sellable, itemIds ? inArray(menuItems.id, itemIds) : undefined))
+    .orderBy(asc(categories.sortOrder), asc(categories.id), asc(menuItems.sortOrder), asc(menuItems.id),
+      asc(menuVariants.sortOrder), asc(menuVariants.id));
 
-    const variants = await tx.select({
-      id: menuVariants.id, menuItemId: menuVariants.menuItemId, name: menuVariants.name,
-      pricePaise: menuVariants.pricePaise, sortOrder: menuVariants.sortOrder,
-    }).from(menuVariants)
-      .innerJoin(menuItems, eq(menuVariants.menuItemId, menuItems.id))
-      .innerJoin(categories, eq(menuItems.categoryId, categories.id))
-      .where(and(sellable, eq(menuItems.pricingType, "VARIANT"), isNull(menuVariants.archivedAt), eq(menuVariants.isAvailable, true)))
-      .orderBy(asc(menuVariants.sortOrder), asc(menuVariants.id));
-
-    const byItem = new Map<string, CatalogVariant[]>();
-    for (const { menuItemId, ...variant } of variants) {
-      const group = byItem.get(menuItemId);
-      if (group) group.push(variant);
-      else byItem.set(menuItemId, [variant]);
-    }
-    const groups = new Map<string, MenuCatalog["categories"][number]>();
-    for (const { item, category } of rows) {
+  const groups = new Map<string, MenuCatalog["categories"][number]>();
+  const items = new Map<string, CatalogItem>();
+  for (const { item, category, variant, rateBps, inclusive } of rows) {
+    let record = items.get(item.id);
+    if (!record) {
       const base = { id: item.id, code: item.code, name: item.name, description: item.description,
-        dietaryType: item.dietaryType, sortOrder: item.sortOrder, tax: effectiveTax(item.taxRateBps, item.taxInclusive, defaults) };
-      const portions = byItem.get(item.id);
-      let record: CatalogItem;
+        dietaryType: item.dietaryType, sortOrder: item.sortOrder, tax: effectiveTax(item.taxRateBps, item.taxInclusive, { rateBps, inclusive }) };
       if (item.pricingType === "FIXED" && item.pricePaise !== null) {
         record = { ...base, pricingType: "FIXED", pricePaise: item.pricePaise, variants: [] };
-      } else if (item.pricingType === "VARIANT" && portions?.length) {
-        record = { ...base, pricingType: "VARIANT", pricePaise: null, variants: portions };
+      } else if (item.pricingType === "VARIANT" && variant) {
+        record = { ...base, pricingType: "VARIANT", pricePaise: null, variants: [] };
       } else {
         throw new Error("Catalog query returned invalid pricing.");
       }
+      items.set(item.id, record);
       const group = groups.get(category.id);
       if (group) group.items.push(record);
       else groups.set(category.id, { ...category, items: [record] });
     }
-
-    return { categories: [...groups.values()] };
-  }, readSnapshot);
+    if (record.pricingType === "VARIANT" && variant) record.variants.push(variant);
+  }
+  return { categories: [...groups.values()] };
 }
