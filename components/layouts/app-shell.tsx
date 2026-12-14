@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, ChevronUp, ClipboardList, LayoutDashboard, LogOut, ReceiptText, Settings, UserRound, Utensils } from "lucide-react";
@@ -30,25 +30,30 @@ function Navigation({ staff }: { staff: Staff }) {
   const initials = staff.fullName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader className="border-b border-sidebar-border p-4 group-data-[collapsible=icon]:px-2">
-        <Link href={landingPage(staff.role)} onNavigate={(event) => { if (!canNavigate(landingPage(staff.role))) event.preventDefault(); }} className="w-fit rounded-md [&>span>span:last-child]:group-data-[collapsible=icon]:hidden" aria-label="ThaliOS home"><Brand /></Link>
+    <Sidebar collapsible="icon" className="overflow-x-hidden">
+      <SidebarHeader className="h-16 justify-center border-b border-sidebar-border px-4 py-0 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
+        <Link href={landingPage(staff.role)} onNavigate={(event) => { if (!canNavigate(landingPage(staff.role))) event.preventDefault(); }} className="flex w-fit items-center rounded-md group-data-[collapsible=icon]:justify-center [&>span>span:last-child]:group-data-[collapsible=icon]:hidden" aria-label="ThaliOS home"><Brand /></Link>
       </SidebarHeader>
       <SidebarContent className="py-3">
-        <SidebarGroup>
+        <SidebarGroup className="px-2.5 py-0 group-data-[collapsible=icon]:px-0">
           <nav aria-label="Main navigation">
-            <SidebarMenu>
+            <SidebarMenu className="gap-1 group-data-[collapsible=icon]:items-center">
               {destinations.filter(({ href }) => canAccess(staff.role, href)).map(({ href, label }) => {
                 const Icon = icons[href];
                 const active = pathname === href || pathname.startsWith(href + "/");
                 return (
                   <SidebarMenuItem key={href}>
-                    <SidebarMenuButton asChild size="lg" isActive={active} tooltip={label}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={active}
+                      tooltip={label}
+                      className="h-10 gap-3 rounded-lg px-3 text-sm font-medium group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0! [&>svg]:size-[18px]"
+                    >
                       <Link href={href} aria-current={active ? "page" : undefined} onNavigate={(event) => {
                         if (canNavigate(href)) setOpenMobile(false);
                         else event.preventDefault();
                       }}>
-                        <Icon aria-hidden="true" /><span>{label}</span>
+                        <Icon aria-hidden="true" /><span className="truncate group-data-[collapsible=icon]:hidden">{label}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -58,16 +63,21 @@ function Navigation({ staff }: { staff: Staff }) {
           </nav>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="border-t border-sidebar-border p-3">
+      <SidebarFooter className="border-t border-sidebar-border p-3 group-data-[collapsible=icon]:p-2">
         <form ref={logoutForm} action={logout} hidden />
-        <SidebarMenu>
+        <SidebarMenu className="group-data-[collapsible=icon]:items-center">
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuButton size="lg" tooltip="Account" aria-label="Account">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground group-data-[collapsible=icon]:size-6">{initials}</span>
-                  <span className="grid flex-1 text-left leading-tight"><span className="truncate font-medium">{staff.fullName}</span><span className="text-xs text-muted-foreground">{roleLabel}</span></span>
-                  <ChevronUp aria-hidden="true" />
+                <SidebarMenuButton
+                  size="lg"
+                  tooltip={`${staff.fullName} (${roleLabel})`}
+                  aria-label="Account"
+                  className="h-12 gap-3 rounded-lg px-2.5 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0!"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">{initials}</span>
+                  <span className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden"><span className="truncate text-sm font-medium">{staff.fullName}</span><span className="text-xs text-muted-foreground">{roleLabel}</span></span>
+                  <ChevronUp aria-hidden="true" className="shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent side={isMobile ? "top" : "right"} align="end" className="w-56">
@@ -94,7 +104,7 @@ export function AppShell({ staff, children }: { staff: Staff; children: ReactNod
   const pos = usePathname() === "/pos";
   return (
     <WorkspaceNavigationProvider>
-      <SidebarProvider>
+      <SidebarProvider style={{ "--sidebar-width-icon": "4rem" } as CSSProperties}>
         <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-background focus:p-4">Skip to content</a>
         <Navigation staff={staff} />
         <SidebarInset id="main-content" tabIndex={-1} className="min-w-0 print:bg-white">
