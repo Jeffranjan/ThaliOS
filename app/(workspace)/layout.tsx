@@ -1,11 +1,16 @@
 import { Suspense, type ReactNode } from "react";
 import { AppShell } from "@/components/layouts/app-shell";
+import { WorkspaceProviders } from "@/components/providers/workspace-providers";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requirePageAccess } from "@/lib/auth/session";
 
 async function AuthenticatedWorkspace({ children }: { children: ReactNode }) {
   const staff = await requirePageAccess();
-  return <AppShell staff={staff}>{children}</AppShell>;
+  return (
+    <WorkspaceProviders key={`${staff.id}:${staff.role}`}>
+      <AppShell staff={staff}>{children}</AppShell>
+    </WorkspaceProviders>
+  );
 }
 
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {

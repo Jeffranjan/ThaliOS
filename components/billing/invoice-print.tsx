@@ -45,6 +45,7 @@ export function InvoicePrintView({ id, initialFormat, invalidFormat, preferences
   const query = useQuery({
     queryKey: ["billing", "invoice", id],
     queryFn: () => workspaceRequest<InvoiceDetail>("/api/invoices/" + id),
+    staleTime: Infinity,
     retry: false,
   });
 

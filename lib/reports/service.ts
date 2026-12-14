@@ -45,7 +45,7 @@ function boundaries(startDate: string, endDate: string, timezone: string) {
 async function queryOverview(tx: Tx, startDate: string, endDate: string, timezone: string): Promise<SalesOverviewMetrics> {
   const { start, end } = boundaries(startDate, endDate, timezone);
 
-  const [inv] = await tx.execute<{
+  const [overview] = await tx.execute<{
     completed_orders: string;
     total_sales_paise: string;
     pre_tax_sales_paise: string;
@@ -59,7 +59,12 @@ async function queryOverview(tx: Tx, startDate: string, endDate: string, timezon
     packaging_paise: string;
     delivery_paise: string;
     round_off_paise: string;
+    merchandise_taxable_paise: string;
+    collections_paise: string;
+    cancelled_orders: string;
+    cancelled_subtotal_paise: string;
   }>(sql`
+    with invoice_totals as (
     select
       count(*)::bigint as completed_orders,
       coalesce(sum(grand_total_paise), 0)::bigint as total_sales_paise,
@@ -76,51 +81,52 @@ async function queryOverview(tx: Tx, startDate: string, endDate: string, timezon
       coalesce(sum((snapshot #>> '{bill,totals,roundOffPaise}')::bigint), 0)::bigint as round_off_paise
     from public.invoices
     where issued_at >= ${start} and issued_at < ${end}
-  `);
-
-  const [merch] = await tx.execute<{ merchandise_taxable_paise: string }>(sql`
+    ), merchandise_totals as (
     select coalesce(sum((line ->> 'taxablePaise')::bigint), 0)::bigint as merchandise_taxable_paise
     from public.invoices i
     cross join lateral jsonb_array_elements(i.snapshot #> '{bill,lines}') as line
     where i.issued_at >= ${start} and i.issued_at < ${end}
-  `);
-
-  const [col] = await tx.execute<{ collections_paise: string }>(sql`
+    ), payment_totals as (
     select coalesce(sum(amount_paise), 0)::bigint as collections_paise
     from public.payments
     where recorded_at >= ${start} and recorded_at < ${end}
-  `);
-
-  const [canc] = await tx.execute<{ cancelled_orders: string; cancelled_subtotal_paise: string }>(sql`
+    ), cancellation_totals as (
     select
       count(*)::bigint as cancelled_orders,
       coalesce(sum(subtotal_paise), 0)::bigint as cancelled_subtotal_paise
     from public.orders
     where status = 'CANCELLED' and cancelled_at >= ${start} and cancelled_at < ${end}
+    )
+    -- Each CTE has one row. Combine the totals only after aggregating.
+    select *
+    from invoice_totals
+    cross join merchandise_totals
+    cross join payment_totals
+    cross join cancellation_totals
   `);
 
-  const completedOrders = toSafeInt(inv?.completed_orders, "completedOrders");
-  const totalSalesPaise = toSafeInt(inv?.total_sales_paise, "totalSalesPaise");
+  const completedOrders = toSafeInt(overview?.completed_orders, "completedOrders");
+  const totalSalesPaise = toSafeInt(overview?.total_sales_paise, "totalSalesPaise");
 
   return {
     totalSalesPaise,
-    preTaxSalesPaise: toSafeInt(inv?.pre_tax_sales_paise, "preTaxSalesPaise"),
-    merchandiseTaxablePaise: toSafeInt(merch?.merchandise_taxable_paise, "merchandiseTaxablePaise"),
-    taxPaise: toSafeInt(inv?.tax_paise, "taxPaise"),
-    cgstPaise: toSafeInt(inv?.cgst_paise, "cgstPaise"),
-    sgstPaise: toSafeInt(inv?.sgst_paise, "sgstPaise"),
-    igstPaise: toSafeInt(inv?.igst_paise, "igstPaise"),
-    includedTaxPaise: toSafeInt(inv?.included_tax_paise, "includedTaxPaise"),
-    additionalTaxPaise: toSafeInt(inv?.additional_tax_paise, "additionalTaxPaise"),
-    discountPaise: toSafeInt(inv?.discount_paise, "discountPaise"),
-    packagingPaise: toSafeInt(inv?.packaging_paise, "packagingPaise"),
-    deliveryPaise: toSafeInt(inv?.delivery_paise, "deliveryPaise"),
-    roundOffPaise: toSafeInt(inv?.round_off_paise, "roundOffPaise"),
+    preTaxSalesPaise: toSafeInt(overview?.pre_tax_sales_paise, "preTaxSalesPaise"),
+    merchandiseTaxablePaise: toSafeInt(overview?.merchandise_taxable_paise, "merchandiseTaxablePaise"),
+    taxPaise: toSafeInt(overview?.tax_paise, "taxPaise"),
+    cgstPaise: toSafeInt(overview?.cgst_paise, "cgstPaise"),
+    sgstPaise: toSafeInt(overview?.sgst_paise, "sgstPaise"),
+    igstPaise: toSafeInt(overview?.igst_paise, "igstPaise"),
+    includedTaxPaise: toSafeInt(overview?.included_tax_paise, "includedTaxPaise"),
+    additionalTaxPaise: toSafeInt(overview?.additional_tax_paise, "additionalTaxPaise"),
+    discountPaise: toSafeInt(overview?.discount_paise, "discountPaise"),
+    packagingPaise: toSafeInt(overview?.packaging_paise, "packagingPaise"),
+    deliveryPaise: toSafeInt(overview?.delivery_paise, "deliveryPaise"),
+    roundOffPaise: toSafeInt(overview?.round_off_paise, "roundOffPaise"),
     completedOrders,
     averageBillPaise: computeAverageBill(totalSalesPaise, completedOrders),
-    collectionsPaise: toSafeInt(col?.collections_paise, "collectionsPaise"),
-    cancelledOrders: toSafeInt(canc?.cancelled_orders, "cancelledOrders"),
-    cancelledSubtotalPaise: toSafeInt(canc?.cancelled_subtotal_paise, "cancelledSubtotalPaise"),
+    collectionsPaise: toSafeInt(overview?.collections_paise, "collectionsPaise"),
+    cancelledOrders: toSafeInt(overview?.cancelled_orders, "cancelledOrders"),
+    cancelledSubtotalPaise: toSafeInt(overview?.cancelled_subtotal_paise, "cancelledSubtotalPaise"),
   };
 }
 

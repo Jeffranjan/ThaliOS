@@ -59,10 +59,12 @@ export function MenuManager() {
   const categoryList = useQuery({
     queryKey: menuKeys.categories(categoryFilters),
     queryFn: () => menuRequest<PageOf<Category>>(queryPath("/categories", categoryFilters)),
+    staleTime: 60_000,
   });
   const items = useQuery({
     queryKey: menuKeys.items(itemFilters),
     queryFn: () => menuRequest<PageOf<ItemListRow>>(queryPath("/items", itemFilters)),
+    staleTime: 60_000,
   });
 
   function chooseCategory(next?: Pick<Category, "id" | "name">) {

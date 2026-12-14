@@ -3,13 +3,17 @@
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { BarChart3, ChevronUp, ClipboardList, LayoutDashboard, LogOut, ReceiptText, Settings, UserRound, Utensils } from "lucide-react";
 import { toast } from "sonner";
+import { catalogOptions } from "@/components/menu/menu-client";
+import { orderListOptions } from "@/components/orders/order-client";
+import { dashboardOptions } from "@/components/reports/report-client";
 import { Brand } from "@/components/shared/brand";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { logout } from "@/lib/auth/actions";
-import { canAccess, destinations, landingPage } from "@/lib/auth/policy";
+import { canAccess, destinations, landingPage, type Destination } from "@/lib/auth/policy";
 import type { Staff } from "@/lib/auth/session";
 import { WorkspaceNavigationProvider, useWorkspaceNavigation } from "./workspace-navigation";
 import { ThemeToggle } from "./theme-toggle";
@@ -26,12 +30,19 @@ const icons = {
 function Navigation({ staff }: { staff: Staff }) {
   const pathname = usePathname();
   const router = useRouter();
+  const queries = useQueryClient();
   const canNavigate = useWorkspaceNavigation();
   const logoutForm = useRef<HTMLFormElement>(null);
   const { setOpenMobile, isMobile } = useSidebar();
   const roleLabel = staff.role === "ADMIN" ? "Admin" : "Cashier";
   const initials = staff.fullName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   const homeHref = landingPage(staff.role);
+  function prefetchData(href: Destination) {
+    if (href === pathname) return;
+    if (href === "/pos") void queries.prefetchQuery(catalogOptions());
+    if (href === "/orders") void queries.prefetchQuery(orderListOptions({ search: "", page: 1 }));
+    if (href === "/dashboard" && staff.role === "ADMIN") void queries.prefetchQuery(dashboardOptions());
+  }
   const submitLogout = () => {
     toast.info("Signing out…", { id: "auth-logout", duration: 1500 });
     logoutForm.current?.requestSubmit();
@@ -57,7 +68,9 @@ function Navigation({ staff }: { staff: Staff }) {
                       tooltip={label}
                       className="group/nav h-10 gap-3 rounded-lg px-3 text-sm font-medium transition-[color,background-color,transform] duration-150 ease-out hover:bg-accent hover:text-accent-foreground active:scale-[0.98] data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[active=true]:hover:bg-sidebar-accent group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0! [&>svg]:size-[18px] [&>svg]:transition-transform [&>svg]:duration-150 group-hover/nav:[&>svg]:scale-105"
                     >
-                      <Link href={href} aria-current={active ? "page" : undefined} onNavigate={(event) => {
+                      <Link href={href} aria-label={label} aria-current={active ? "page" : undefined}
+                        onMouseEnter={() => prefetchData(href)} onFocus={() => prefetchData(href)}
+                        onNavigate={(event) => {
                         if (canNavigate(href, () => { setOpenMobile(false); router.push(href); })) setOpenMobile(false);
                         else event.preventDefault();
                       }}>

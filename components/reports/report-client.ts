@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { queryPath } from "@/components/menu/menu-client";
 import { workspaceRequest } from "@/components/orders/order-client";
 import type {
@@ -20,13 +20,15 @@ export const reportKeys = {
   cancellations: (params: object) => ["reports", "cancellations", params] as const,
 };
 
-export function useDashboard(startDate: string | undefined, endDate: string | undefined, enabled = true) {
-  return useQuery({
+export function dashboardOptions(startDate?: string, endDate?: string) {
+  return queryOptions({
     queryKey: reportKeys.dashboard(startDate, endDate),
-    queryFn: () => workspaceRequest<DashboardData>("/api/dashboard" + queryPath("", { startDate, endDate })),
-    enabled,
-    placeholderData: (previous) => previous,
+    queryFn: ({ signal }) => workspaceRequest<DashboardData>("/api/dashboard" + queryPath("", { startDate, endDate }), "GET", undefined, signal),
   });
+}
+
+export function useDashboard(startDate: string | undefined, endDate: string | undefined, enabled = true) {
+  return useQuery({ ...dashboardOptions(startDate, endDate), enabled });
 }
 
 export function useSalesReport(
@@ -35,9 +37,8 @@ export function useSalesReport(
 ) {
   return useQuery({
     queryKey: reportKeys.sales(params),
-    queryFn: () => workspaceRequest<SalesReportResponse>("/api/reports/sales" + queryPath("", params)),
+    queryFn: ({ signal }) => workspaceRequest<SalesReportResponse>("/api/reports/sales" + queryPath("", params), "GET", undefined, signal),
     enabled,
-    placeholderData: (previous) => previous,
   });
 }
 
@@ -56,9 +57,8 @@ export function useItemReport(
 ) {
   return useQuery({
     queryKey: reportKeys.items(params),
-    queryFn: () => workspaceRequest<ItemReportResponse>("/api/reports/items" + queryPath("", params)),
+    queryFn: ({ signal }) => workspaceRequest<ItemReportResponse>("/api/reports/items" + queryPath("", params), "GET", undefined, signal),
     enabled,
-    placeholderData: (previous) => previous,
   });
 }
 
@@ -68,9 +68,8 @@ export function useCategoryReport(
 ) {
   return useQuery({
     queryKey: reportKeys.categories(params),
-    queryFn: () => workspaceRequest<CategoryReportResponse>("/api/reports/categories" + queryPath("", params)),
+    queryFn: ({ signal }) => workspaceRequest<CategoryReportResponse>("/api/reports/categories" + queryPath("", params), "GET", undefined, signal),
     enabled,
-    placeholderData: (previous) => previous,
   });
 }
 
@@ -80,18 +79,16 @@ export function usePaymentReport(
 ) {
   return useQuery({
     queryKey: reportKeys.payments(params),
-    queryFn: () => workspaceRequest<PaymentReportResponse>("/api/reports/payments" + queryPath("", params)),
+    queryFn: ({ signal }) => workspaceRequest<PaymentReportResponse>("/api/reports/payments" + queryPath("", params), "GET", undefined, signal),
     enabled,
-    placeholderData: (previous) => previous,
   });
 }
 
 export function useTaxReport(startDate: string | undefined, endDate: string | undefined, enabled = true) {
   return useQuery({
     queryKey: reportKeys.taxes(startDate, endDate),
-    queryFn: () => workspaceRequest<TaxReportResponse>("/api/reports/taxes" + queryPath("", { startDate, endDate })),
+    queryFn: ({ signal }) => workspaceRequest<TaxReportResponse>("/api/reports/taxes" + queryPath("", { startDate, endDate }), "GET", undefined, signal),
     enabled,
-    placeholderData: (previous) => previous,
   });
 }
 
@@ -101,9 +98,8 @@ export function useCancellationReport(
 ) {
   return useQuery({
     queryKey: reportKeys.cancellations(params),
-    queryFn: () => workspaceRequest<CancellationReportResponse>("/api/reports/cancellations" + queryPath("", params)),
+    queryFn: ({ signal }) => workspaceRequest<CancellationReportResponse>("/api/reports/cancellations" + queryPath("", params), "GET", undefined, signal),
     enabled,
-    placeholderData: (previous) => previous,
   });
 }
 

@@ -19,7 +19,8 @@ export const settingsKeys = {
 export function useSettingsState() {
   return useQuery({
     queryKey: settingsKeys.state,
-    queryFn: () => workspaceRequest<RestaurantSettingsState>("/api/settings"),
+    queryFn: ({ signal }) => workspaceRequest<RestaurantSettingsState>("/api/settings", "GET", undefined, signal),
+    staleTime: 60_000,
   });
 }
 
@@ -50,7 +51,7 @@ export function useInvalidateSettings() {
   return (options?: { taxChanged?: boolean }) => {
     void client.invalidateQueries({ queryKey: settingsKeys.state });
     void client.invalidateQueries({ queryKey: settingsKeys.auditRoot });
-    void client.invalidateQueries({ queryKey: ["billing"] });
+    void client.invalidateQueries({ queryKey: ["billing", "preview"] });
     if (options?.taxChanged) {
       void client.invalidateQueries({ queryKey: menuKeys.all });
     }

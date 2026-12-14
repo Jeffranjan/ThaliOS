@@ -8,11 +8,11 @@ import { orderMessage, orderTime } from "@/components/orders/order-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { paymentLabels } from "@/lib/billing/model";
 import { formatPrice } from "@/lib/menu/model";
 import { orderTypeLabels } from "@/lib/orders/model";
 import { DateRangeBar, isValidSelection, type DateSelection } from "./date-range-bar";
+import { DashboardLoading } from "./dashboard-loading";
 import { useDashboard } from "./report-client";
 import { SalesTrendChart } from "./sales-trend-chart";
 
@@ -66,13 +66,8 @@ export function DashboardView({ staffName }: { staffName: string }) {
           Select a valid reporting date range up to 366 days.
         </p>
       ) : query.isPending ? (
-        <div className="space-y-4" role="status" aria-label="Loading dashboard">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-28 rounded-xl" />)}
-          </div>
-          <Skeleton className="h-60 rounded-xl" />
-        </div>
-      ) : query.isError ? (
+        <DashboardLoading />
+      ) : query.isError && !data ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm text-destructive">
           <span>{orderMessage(query.error)}</span>
           <Button variant="outline" size="sm" onClick={() => void query.refetch().then((res) => {
@@ -82,6 +77,7 @@ export function DashboardView({ staffName }: { staffName: string }) {
         </div>
       ) : data && (
         <div className="animate-in fade-in-0 space-y-6">
+          {query.isRefetchError && <p role="alert" className="text-sm text-destructive">Showing the last loaded figures. Use Refresh to try again.</p>}
           <section aria-label="Key metrics" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Total Sales</CardTitle></CardHeader>

@@ -1,11 +1,11 @@
 
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Layers, Plus, RefreshCw, Search } from "lucide-react";
 import { motion } from "motion/react";
-import { menuKeys, menuRequest } from "@/components/menu/menu-client";
+import { catalogOptions } from "@/components/menu/menu-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -21,9 +21,10 @@ const dietColors = {
   NON_VEG: "bg-rose-600 dark:bg-rose-400",
   EGG: "bg-amber-500 dark:bg-amber-300",
 };
+const emptyCategories: MenuCatalog["categories"] = [];
 
 export function useSellableCatalog() {
-  return useQuery({ queryKey: menuKeys.catalog(), queryFn: () => menuRequest<MenuCatalog>("/catalog") });
+  return useQuery(catalogOptions());
 }
 
 export function PosCatalog({ catalog, disabled, onAdd }: {
@@ -37,13 +38,13 @@ export function PosCatalog({ catalog, disabled, onAdd }: {
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
   const addedTimerRef = useRef<number | null>(null);
   const categoryNavId = useId();
-  const categories = catalog.data?.categories ?? [];
+  const categories = catalog.data?.categories ?? emptyCategories;
   const active = categories.some((category) => category.id === categoryId) ? categoryId : "";
   const term = search.trim().toLowerCase();
-  const shown = categories.filter((category) => !active || active === category.id)
+  const shown = useMemo(() => categories.filter((category) => !active || active === category.id)
     .flatMap((category) => category.items.filter((item) =>
       item.name.toLowerCase().includes(term) || item.code.toLowerCase().includes(term)
-    ).map((item) => ({ category, item })));
+    ).map((item) => ({ category, item }))), [active, categories, term]);
   const portionCategory = categories.find((category) => category.id === portion?.categoryId);
   const portionItem = portionCategory?.items.find((item) => item.id === portion?.itemId);
 

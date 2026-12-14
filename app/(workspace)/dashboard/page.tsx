@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { DashboardView } from "@/components/reports/dashboard-view";
-import { Skeleton } from "@/components/ui/skeleton";
+import { DashboardLoading } from "@/components/reports/dashboard-loading";
 import { requirePageAccess } from "@/lib/auth/session";
 
 export const metadata = { title: "Dashboard" };
@@ -12,7 +12,7 @@ async function AuthorizedDashboard() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
+    <Suspense fallback={<DashboardLoading showHeader />}>
       <AuthorizedDashboard />
     </Suspense>
   );

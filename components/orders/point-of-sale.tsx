@@ -3,12 +3,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import { ClipboardList, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useWorkspaceGuard } from "@/components/layouts/workspace-navigation";
-import { CheckoutSheet, type CheckoutOrder } from "@/components/billing/checkout";
+import type { CheckoutOrder } from "@/components/billing/checkout";
 import { Button } from "@/components/ui/button";
-import type { PrintFormat } from "@/lib/billing/print";
 import { formatPrice } from "@/lib/menu/model";
 import { createCart, orderLineInput, type CartLine } from "@/lib/orders/cart";
 import { catalogSnapshot, createOrderInput, updateOrderInput, type OrderDetails, type PriceChange } from "@/lib/orders/model";
@@ -19,13 +19,17 @@ import { PosCatalog, useSellableCatalog } from "./pos-catalog";
 
 type PendingSave = { id: string | undefined; hold: boolean; body: object; checkout?: boolean };
 
+const CheckoutSheet = dynamic(() => import("@/components/billing/checkout").then(({ CheckoutSheet }) => CheckoutSheet), {
+  loading: () => <p role="status" className="text-sm text-muted-foreground">Opening checkout…</p>,
+});
+
 function taxDescription(snapshot: PriceChange["current"]) {
   const rate = snapshot.taxRateBps === null ? "Tax rate unset" : snapshot.taxRateBps / 100 + "% tax";
   return rate + (snapshot.taxInclusive === null ? "" : snapshot.taxInclusive ? ", included" : ", exclusive");
 }
 
-export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
-  initial?: OrderDetails; initialError?: string; defaultFormat?: PrintFormat;
+export function PointOfSale({ initial, initialError }: {
+  initial?: OrderDetails; initialError?: string;
 }) {
   const [cart] = useState(() => {
     const store = createCart();
@@ -178,6 +182,7 @@ export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
       toast.error(msg, { id: "pos-validation" });
       return;
     }
+    if (startCheckout) void import("@/components/billing/checkout").catch(() => undefined);
     void save({ id: state.order?.id, body: result.data, hold, checkout: startCheckout });
   }
 
@@ -261,7 +266,7 @@ export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
         onConflict={(err) => { setError(err.message); setConflict(true); toast.error(err.message, { id: "pos-conflict" }); }} />
     </div>
     <HeldOrders open={heldOpen} onOpenChange={setHeldOpen} onResume={(id) => confirmDiscard("Discard & resume", "Resuming this held order will discard your unsaved edits.", () => void resume(id))} busy={busy} resumeError={resumeError} />
-    {checkout && <CheckoutSheet key={checkout.id} order={checkout} defaultFormat={defaultFormat}
+    {checkout && <CheckoutSheet key={checkout.id} order={checkout}
       onClose={() => setCheckout(null)}
       onProtected={(protectedAttempt) => { paymentPending.current = protectedAttempt; }}
       onVersion={(version) => {

@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { CategoryQuery, ItemQuery } from "@/lib/menu/model";
+import type { CategoryQuery, ItemQuery, MenuCatalog } from "@/lib/menu/model";
 
 type ApiEnvelope<T> = { success: true; data: T } | { success: false; error: { code: string; message: string } };
 
@@ -35,6 +35,14 @@ export const menuKeys = {
   item: (id: string) => ["menu", "items", "detail", id] as const,
   catalog: () => ["menu", "catalog"] as const,
 };
+
+export function catalogOptions() {
+  return queryOptions({
+    queryKey: menuKeys.catalog(),
+    queryFn: ({ signal }) => menuRequest<MenuCatalog>("/catalog", { signal }),
+    staleTime: 120_000,
+  });
+}
 
 export function queryPath(path: string, filters: object) {
   const query = new URLSearchParams();

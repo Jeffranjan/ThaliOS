@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryPath } from "@/components/menu/menu-client";
 import type { OrderDetails, OrderList, OrderQuery } from "@/lib/orders/model";
 
@@ -26,13 +26,14 @@ export async function orderRequest<T>(
   path = "",
   method = "GET",
   body?: object,
+  signal?: AbortSignal,
 ) {
-  return workspaceRequest<T>("/api/orders" + path, method, body);
+  return workspaceRequest<T>("/api/orders" + path, method, body, signal);
 }
 
-export async function workspaceRequest<T>(path: string, method = "GET", body?: object) {
+export async function workspaceRequest<T>(path: string, method = "GET", body?: object, signal?: AbortSignal) {
   const response = await fetch(path, {
-    method,
+    method, signal,
     ...(body && {
       body: JSON.stringify(body),
       headers: { "Content-Type": "application/json" },
@@ -59,18 +60,23 @@ export const orderKeys = {
   detail: (id: string) => ["orders", "detail", id] as const,
 };
 
-export function useOrderList(filters: Partial<OrderQuery>, enabled = true) {
-  return useQuery({
+export function orderListOptions(filters: Partial<OrderQuery>) {
+  return queryOptions({
     queryKey: orderKeys.list(filters),
-    queryFn: () => orderRequest<OrderList>(queryPath("", filters)),
-    enabled,
+    queryFn: ({ signal }) => orderRequest<OrderList>(queryPath("", filters), "GET", undefined, signal),
+    staleTime: filters.status === "COMPLETED" ? 60_000 : 10_000,
   });
+}
+
+export function useOrderList(filters: Partial<OrderQuery>, enabled = true) {
+  return useQuery({ ...orderListOptions(filters), enabled });
 }
 
 export function useOrderDetail(id: string) {
   return useQuery({
     queryKey: orderKeys.detail(id),
-    queryFn: () => orderRequest<OrderDetails>("/" + id),
+    queryFn: ({ signal }) => orderRequest<OrderDetails>("/" + id, "GET", undefined, signal),
+    staleTime: 10_000,
     retry: false,
   });
 }

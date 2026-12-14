@@ -146,6 +146,7 @@ test("admin menu API preserves records, rolls back variants and filters the cata
 test("admin creates and filters menu items on a narrow screen", async ({ page }) => {
   test.skip(!allowWrites, "Use E2E_MENU_WRITE=1 only on a disposable test database.");
   test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 720, height: 900 });
   await login(page, "ADMIN");
   let releaseItems = () => {};
@@ -164,13 +165,19 @@ test("admin creates and filters menu items on a narrow screen", async ({ page })
 
   await page.getByRole("button", { name: "Add Category" }).click();
   await page.getByRole("button", { name: "Save category" }).click();
-  await expect(page.getByText("Name is required.")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Name is required.", { exact: true })).toBeVisible();
   const name = prefix + " Breads";
   await page.getByLabel("Category name").fill(name);
   await page.getByRole("button", { name: "Save category" }).click();
   await expect(page.getByText("Category added")).toBeVisible();
   await page.getByRole("button", { name: "Manage categories" }).click();
+  const categoriesFiltered = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === categories && url.searchParams.get("search") === name && response.ok();
+  });
   await page.getByRole("textbox", { name: "Search categories" }).fill(name);
+  await categoriesFiltered;
+  await expect(page.getByRole("status", { name: "Loading categories" })).toBeHidden();
   await page.getByRole("button", { name: "Actions for " + name }).click();
   await page.getByRole("menuitem", { name: "Edit category" }).click();
   await page.getByLabel("Display order").fill("7");
@@ -185,7 +192,12 @@ test("admin creates and filters menu items on a narrow screen", async ({ page })
   await itemForm.getByLabel("Selling price (₹)").fill("25.50");
   await itemForm.getByRole("button", { name: "Save menu item" }).click();
   await expect(itemForm).toBeHidden();
+  const itemsFiltered = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === items && url.searchParams.get("search") === prefix && response.ok();
+  });
   await page.getByRole("textbox", { name: "Search by item name or code" }).fill(prefix);
+  await itemsFiltered;
   const row = page.getByRole("list", { name: "Menu items" }).getByRole("listitem").filter({ hasText: prefix + " Butter Naan" });
   await expect(row.getByText("₹25.50")).toBeVisible();
   await row.getByRole("switch").click();

@@ -33,9 +33,9 @@ export function PaymentSummary({ payments }: { payments: RecordedPayment[] }) {
   </ul>;
 }
 
-export function CompletedOrderInvoice({ id, defaultFormat = "80mm" }: { id: string; defaultFormat?: PrintFormat }) {
+export function CompletedOrderInvoice({ id }: { id: string }) {
   const query = useQuery({ queryKey: ["billing", "order-invoice", id],
-    queryFn: () => orderRequest<InvoiceDetail>("/" + id + "/invoice"), retry: false });
+    queryFn: () => orderRequest<InvoiceDetail>("/" + id + "/invoice"), staleTime: Infinity, retry: false });
   if (query.isPending) return <p role="status" className="text-sm text-muted-foreground">Loading completed bill…</p>;
   if (query.isError) return <p role="alert" className="text-sm text-destructive">{orderMessage(query.error)}</p>;
   const invoice = query.data;
@@ -45,7 +45,7 @@ export function CompletedOrderInvoice({ id, defaultFormat = "80mm" }: { id: stri
         <p className="text-xs text-muted-foreground">{orderTime(invoice.issuedAt, invoice.snapshot.issuer.timezone)} · {invoice.snapshot.settledByName}</p></div>
       <div className="flex flex-wrap gap-2">
         <Button asChild size="sm">
-          <Link href={"/invoices/" + invoice.id + "/print?format=" + defaultFormat + "&autoprint=1"}>
+          <Link href={"/invoices/" + invoice.id + "/print?autoprint=1"}>
             <Printer aria-hidden="true" /> Print receipt
           </Link>
         </Button>
@@ -62,7 +62,7 @@ export function CompletedOrderInvoice({ id, defaultFormat = "80mm" }: { id: stri
 export function InvoiceView({ id, preferences = defaultReceiptPreferences }: { id: string; preferences?: ReceiptPreferences }) {
   const [format, setFormat] = useState<PrintFormat>(preferences.defaultFormat);
   const query = useQuery({ queryKey: ["billing", "invoice", id],
-    queryFn: () => workspaceRequest<InvoiceDetail>("/api/invoices/" + id), retry: false });
+    queryFn: () => workspaceRequest<InvoiceDetail>("/api/invoices/" + id), staleTime: Infinity, retry: false });
   if (query.isPending) return <p role="status">Loading invoice…</p>;
   if (query.isError) return <div className="space-y-3"><p role="alert" className="text-destructive">{orderMessage(query.error)}</p>
     <div className="flex flex-wrap gap-2">

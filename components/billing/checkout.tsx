@@ -19,7 +19,6 @@ import {
   adjustmentsSchema, emptyAdjustments, paymentLabels, paymentMethods, settlementInput,
   type Adjustments, type BillPreview, type InvoiceDetail, type PaymentInput, type SettlementInput,
 } from "@/lib/billing/model";
-import type { PrintFormat } from "@/lib/billing/print";
 import { BillTotals } from "./bill-totals";
 import { PaymentSummary } from "./invoice";
 
@@ -55,9 +54,8 @@ function newAllocation(method: Allocation["method"], amount = ""): Allocation {
 const sameAdjustments = (a: Adjustments, b: Adjustments) => JSON.stringify(a) === JSON.stringify(b);
 const inputClass = "h-10 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground dark:bg-[#1b1917]";
 
-export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersion, onSettled, onProtected }: {
+export function CheckoutSheet({ order, onClose, onVersion, onSettled, onProtected }: {
   order: CheckoutOrder;
-  defaultFormat?: PrintFormat;
   onClose: () => void;
   onVersion: (version: number) => void;
   onSettled: (result: InvoiceDetail) => void;
@@ -247,7 +245,7 @@ export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersio
         <PaymentSummary payments={result.payments} />
         <div className="flex flex-wrap gap-2">
           <Button asChild>
-            <Link href={"/invoices/" + result.id + "/print?format=" + defaultFormat + "&autoprint=1"}>
+            <Link href={"/invoices/" + result.id + "/print?autoprint=1"}>
               <Printer aria-hidden="true" /> Print receipt
             </Link>
           </Button>

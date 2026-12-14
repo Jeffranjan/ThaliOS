@@ -118,7 +118,8 @@ test("cashier reviews charges and discount, records cash change and opens the im
   await expect(sheet.getByText(/Change to return .*33\.20/)).toBeVisible();
   await sheet.getByRole("button", { name: "Confirm payment received" }).click();
   await expect(sheet.getByRole("heading", { name: "Order settled" })).toBeVisible();
-  await expect(sheet.getByRole("link", { name: "Print receipt" })).toBeVisible();
+  const print = sheet.getByRole("link", { name: "Print receipt" });
+  await expect(print).toHaveAttribute("href", /\/print\?autoprint=1$/);
   await sheet.getByRole("link", { name: "View invoice" }).click();
   await expect(page.getByRole("heading", { name: /^Invoice INV-/ })).toBeVisible();
   await expect(page).toHaveURL(/\/invoices\/[a-f0-9-]+$/);
