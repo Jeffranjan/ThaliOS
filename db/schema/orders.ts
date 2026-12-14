@@ -51,6 +51,8 @@ export const orders = pgTable("orders", {
   index("orders_status_created_idx").on(t.status, t.createdAt.desc(), t.id.desc()),
   index("orders_type_created_idx").on(t.orderType, t.createdAt.desc(), t.id.desc()),
   index("orders_creator_created_idx").on(t.createdBy, t.createdAt.desc()),
+  index("orders_cancelled_at_idx").on(t.cancelledAt.desc(), t.id.desc()).where(sql`${t.status} = 'CANCELLED'`),
+  index("orders_open_created_idx").on(t.createdAt.asc()).where(sql`${t.status} = 'OPEN'`),
 ]).enableRLS();
 
 export const orderItems = pgTable("order_items", {

@@ -37,7 +37,7 @@ supabase db push "--remote=$env:MIGRATION_DATABASE_URL"
 supabase migration list "--remote=$env:MIGRATION_DATABASE_URL"
 ```
 
-The first migration creates `profiles`, `restaurant_settings` and `audit_logs`. The menu migration adds categories, items and portion variants. The POS migration adds orders, historical lines and the order number sequence. The billing migration adds restaurant billing tax settings, order billing adjustments, `invoice_counters`, immutable `invoices` and `payments`. SQL in `supabase/migrations` is authoritative. Drizzle Kit provides schema tooling. Review subsequent DDL before allowing a database migration.
+The first migration creates `profiles`, `restaurant_settings` and `audit_logs`. The menu migration adds categories, items and portion variants. The POS migration adds orders, historical lines and the order number sequence. The billing migration adds restaurant billing tax settings, order billing adjustments, `invoice_counters`, immutable `invoices` and `payments`. The reporting migration adds non-destructive reporting indexes. SQL in `supabase/migrations` is authoritative. Drizzle Kit provides schema tooling. Review subsequent DDL before allowing a database migration.
 
 ## Provision the first Admin
 

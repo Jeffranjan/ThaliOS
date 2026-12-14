@@ -1,6 +1,6 @@
 
 import { sql } from "drizzle-orm";
-import { check, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { check, index, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import type { InvoiceSnapshot } from "@/lib/billing/model";
 import { profiles } from "./foundation";
 import { orders } from "./orders";
@@ -32,6 +32,7 @@ export const invoices = pgTable("invoices", {
   check("invoices_total_check", sql`${t.grandTotalPaise} >= 0 and jsonb_typeof(${t.snapshot}) = 'object'
     and (${t.snapshot} ->> 'schemaVersion') is not distinct from '1'
     and (${t.snapshot} #>> '{bill,totals,grandTotalPaise}') is not distinct from ${t.grandTotalPaise}::text`),
+  index("invoices_issued_idx").on(t.issuedAt.desc(), t.id.desc()),
 ]).enableRLS();
 
 export const payments = pgTable("payments", {
@@ -54,4 +55,5 @@ export const payments = pgTable("payments", {
       and ${t.changePaise} is not null and ${t.changePaise} = ${t.cashTenderedPaise} - ${t.amountPaise} and ${t.reference} is null)
     or (${t.method} <> 'CASH' and ${t.cashTenderedPaise} is null and ${t.changePaise} is null)
   )`),
+  index("payments_recorded_method_idx").on(t.recordedAt.desc(), t.method, t.id.desc()),
 ]).enableRLS();

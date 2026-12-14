@@ -232,6 +232,8 @@ export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
         client.setQueryData(["billing", "order-invoice", invoice.orderId], invoice);
         void client.invalidateQueries({ queryKey: orderKeys.detail(invoice.orderId) });
         void client.invalidateQueries({ queryKey: orderKeys.lists });
+        void client.invalidateQueries({ queryKey: ["dashboard"] });
+        void client.invalidateQueries({ queryKey: ["reports"] });
         if (cart.getState().order?.id === invoice.orderId) clear();
       }} />}
   </div>;

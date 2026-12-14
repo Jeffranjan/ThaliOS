@@ -30,8 +30,13 @@
 - Enhance `/invoices/[id]` and add authenticated `/invoices/[id]/print` supporting `58mm`, `80mm`, and `a4` templates rendered solely from the persisted Phase 4 `InvoiceDetail` snapshot.
 - Support native browser printing, Save as PDF instructions, `₹` / `INR` glyph toggle, post-settlement **Print receipt** flow, invoice number search in `/orders`, and historical reprinting using `restaurant_settings` receipt preferences.
 
+## Phase 6 dashboard and sales reports
+
+- Implement Admin-only `/dashboard` (KPIs, trend chart, payment/order-type distributions, top items, recent transactions, and live open orders) and `/reports` (Overview, Daily Sales, Items, Categories, Payments, Taxes & Discounts, Cancellations, and sanitized CSV exports) from PostgreSQL aggregations on immutable Phase 3–4 records.
+- Review and apply the [reporting indexes migration](REPORTS.md#database-indexes) via the Supabase CLI workflow.
+
 ## Later phases
 
-Add sales reporting and dashboard metrics, and the restaurant settings UI. Keep the financial rules in the architecture and billing documents throughout those phases.
+Add the restaurant settings UI (Phase 7) for restaurant profile, GST mode, invoice prefix, rounding, and receipt preferences. Keep the financial rules in the architecture and billing documents throughout those phases.
 
 Deferred scope includes tables and floor plans, kitchen displays, inventory and recipes, multi-tenancy and multiple outlets, offline sync, payment gateways, delivery integrations, CRM, loyalty and realtime infrastructure.

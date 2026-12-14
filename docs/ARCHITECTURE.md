@@ -13,6 +13,7 @@ ThaliOS is a single-outlet modular monolith using the Next.js App Router. Reposi
 | `lib/menu`, `components/menu`                              | Menu validation, queries, audited mutations and Admin presentation           |
 | `lib/orders`, `components/orders`                          | POS cart, order history, transactional order services and snapshot contracts |
 | `lib/billing`, `components/billing`                        | Deterministic billing engine, preview, settlement, payments, invoices & print |
+| `lib/reports`, `components/reports`                        | Admin dashboard, sales/item/category/payment/tax/cancellation reports & CSV   |
 | `supabase/migrations`                                      | Authoritative, reviewable Postgres DDL and access policies                   |
 | `tests`, `docs`                                            | Verification and operating conventions                                       |
 
@@ -30,6 +31,7 @@ Next.js Proxy renews Supabase Auth cookies and marks auth responses private. The
 | Sellable menu catalog                      | Yes                                                | Read-only          |
 | Order APIs                                 | List, create, edit open orders, cancel open orders | Same               |
 | Billing & invoice APIs                     | Preview, adjust, settle open orders, view invoices | Same               |
+| Dashboard & reports APIs                   | Aggregated sales, items, payments, taxes & CSV     | No                 |
 
 Privileged Postgres access runs only on the server and may bypass RLS. Perform checks before business reads and writes. The only client table grant is authenticated read of the user’s own active profile. Profiles cannot be changed by clients. Restaurant settings and audit logs have RLS and no client grants. Keep logs free of raw request bodies, provider messages, credentials and tokens.
 
@@ -44,6 +46,8 @@ Menu mutations invalidate menu list, detail and catalog queries. The menu servic
 Order mutations use transactions and preserve historical menu snapshots. An actor-scoped creation key prevents duplicate saves. Editing and cancellation agree on the same version check and row lock. See [point of sale and orders](ORDERS.md) for the schema, lifecycle and contracts.
 
 Billing previews and transactional settlements share one deterministic billing engine using integer paise and basis points. Settlement locks the open order, verifies the reviewed bill fingerprint, allocates a financial-year invoice number, persists an immutable invoice snapshot and payment rows, transitions the order to `COMPLETED` and enforces idempotency with an actor-scoped settlement key. See [billing, payments and invoice generation](BILLING.md) for calculation rules, triggers and API contracts, and [invoice presentation and receipt printing](PRINTING.md) for the 58mm, 80mm and A4 browser print workflow.
+
+Dashboard KPIs and Sales & Reports aggregate directly in PostgreSQL from immutable `invoices`, `payments`, and `orders` snapshots using restaurant-local business-date boundaries without separate analytics tables or join multiplication. See [dashboard and sales reports](REPORTS.md) for metric definitions, SQL strategies, and CSV export rules.
 
 ## Request contracts
 

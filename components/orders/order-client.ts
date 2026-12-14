@@ -83,6 +83,8 @@ export function useRecordOrder() {
     );
     void client.invalidateQueries({ queryKey: orderKeys.lists });
     void client.invalidateQueries({ queryKey: orderKeys.detail(order.id) });
+    void client.invalidateQueries({ queryKey: ["dashboard"] });
+    void client.invalidateQueries({ queryKey: ["reports"] });
   };
 }
 
