@@ -122,8 +122,8 @@ export function CartPanel({ cart, busy, locked, needsReview, onSave, onCheckout,
         </div>
       </details>
     </div>
-    <div className="relative divide-y border-t px-4 md:max-h-[clamp(13rem,calc(100dvh-29rem),42rem)] md:overflow-y-auto">
-      {!state.lines.length && <div className="grid justify-items-center gap-2 px-4 py-9 text-center text-muted-foreground">
+    <div className="relative divide-y overflow-x-hidden border-t md:max-h-[clamp(13rem,calc(100dvh-29rem),42rem)] md:overflow-y-auto">
+      {!state.lines.length && <div className="grid justify-items-center gap-2 px-6 py-9 text-center text-muted-foreground">
         <ShoppingBag aria-hidden="true" className="size-7" /><p className="text-sm">Select a menu item to start the order.</p>
       </div>}
       <AnimatePresence initial={false} mode="popLayout">
@@ -140,8 +140,8 @@ export function CartPanel({ cart, busy, locked, needsReview, onSave, onCheckout,
             exit={{ opacity: 0, x: 10, scale: 0.98, pointerEvents: "none" }}
             transition={{ duration: 0.16, ease: easeOut }}
             className={cn(
-              "space-y-2 py-3 transition-[background-color,box-shadow] duration-200",
-              highlighted && "bg-accent/55 shadow-[inset_3px_0_0_var(--primary)]",
+              "space-y-2 px-4 py-3 transition-[background-color,box-shadow] duration-200",
+              highlighted && "bg-accent/35 shadow-[inset_3px_0_0_var(--primary)]",
             )}
           >
             <div className="flex justify-between gap-3">
@@ -174,7 +174,7 @@ export function CartPanel({ cart, busy, locked, needsReview, onSave, onCheckout,
               <Button variant="ghost" size="icon" className="size-10 text-muted-foreground hover:text-destructive"
                 aria-label={"Remove " + name} disabled={editDisabled} onClick={() => state.quantity(line.key, 0)}><Trash2 /></Button>
             </div>
-            <Input value={line.notes} maxLength={500} disabled={editDisabled} aria-label={"Notes for " + name}
+            <Input className="bg-background" value={line.notes} maxLength={500} disabled={editDisabled} aria-label={"Notes for " + name}
               placeholder="Item notes" onChange={(event) => state.notes(line.key, event.target.value)} />
           </motion.article>;
         })}
