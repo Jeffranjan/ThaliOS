@@ -12,6 +12,7 @@ import {
   type Adjustments, type BillPolicy, type BillPreview, type InvoiceDetail, type PreviewInput,
   type RecordedPayment, type SaveAdjustmentsInput, type SettlementInput,
 } from "./model";
+import { defaultReceiptPreferences, type ReceiptPreferences } from "./print";
 
 type Tx = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
 type LockedOrder = Awaited<ReturnType<typeof lockOpenOrder>>;
@@ -152,6 +153,20 @@ export function getInvoice(id: string, column: "id" | "orderId") {
     if (!invoice) throw new ApiError(404, "INVOICE_NOT_FOUND", "This invoice was not found.");
     return invoiceResult(tx, invoice);
   }, reader);
+}
+
+export async function getReceiptPreferences(): Promise<ReceiptPreferences> {
+  const [setting] = await getDb().select({
+    receiptPaperMm: restaurantSettings.receiptPaperMm,
+    receiptHeader: restaurantSettings.receiptHeader,
+    receiptFooter: restaurantSettings.receiptFooter,
+  }).from(restaurantSettings).where(eq(restaurantSettings.id, 1));
+  if (!setting) return defaultReceiptPreferences;
+  return {
+    defaultFormat: setting.receiptPaperMm === 58 ? "58mm" : "80mm",
+    receiptHeader: setting.receiptHeader?.trim() || null,
+    receiptFooter: setting.receiptFooter?.trim() || null,
+  };
 }
 
 export function getOrderPayments(id: string) {

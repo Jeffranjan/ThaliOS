@@ -23,7 +23,9 @@ function taxDescription(snapshot: PriceChange["current"]) {
   return rate + (snapshot.taxInclusive === null ? "" : snapshot.taxInclusive ? ", included" : ", exclusive");
 }
 
-export function PointOfSale({ initial, initialError }: { initial?: OrderDetails; initialError?: string }) {
+export function PointOfSale({ initial, initialError, defaultFormat = "80mm" }: {
+  initial?: OrderDetails; initialError?: string; defaultFormat?: "58mm" | "80mm";
+}) {
   const [cart] = useState(() => {
     const store = createCart();
     if (initial) store.getState().load(initial);
@@ -214,7 +216,7 @@ export function PointOfSale({ initial, initialError }: { initial?: OrderDetails;
         onConflict={(err) => { setError(err.message); setConflict(true); }} />
     </div>
     <HeldOrders open={heldOpen} onOpenChange={setHeldOpen} onResume={(id) => void resume(id)} busy={busy} resumeError={resumeError} />
-    {checkout && <CheckoutSheet key={checkout.id} order={checkout}
+    {checkout && <CheckoutSheet key={checkout.id} order={checkout} defaultFormat={defaultFormat}
       onClose={() => setCheckout(null)}
       onProtected={(protectedAttempt) => { paymentPending.current = protectedAttempt; }}
       onVersion={(version) => {

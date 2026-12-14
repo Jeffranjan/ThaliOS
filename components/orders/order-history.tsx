@@ -46,7 +46,7 @@ export function OrderHistory() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <label className="grid gap-1 text-xs font-medium">Search orders
           <span className="relative"><Search aria-hidden="true" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input className="pl-9" placeholder="Order number, name or phone" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
+            <Input className="pl-9" placeholder="Order, invoice, name or phone" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
           </span>
         </label>
         <label className="grid gap-1 text-xs font-medium">Order type
@@ -80,7 +80,10 @@ export function OrderHistory() {
                 {status === "COMPLETED" ? "No completed orders match these filters." : "No orders match these filters."}
               </td></tr>}
               {list.data.rows.map((order) => <tr key={order.id} className="align-middle">
-                <th scope="row" className="px-3 py-3 whitespace-nowrap"><Link className="font-medium text-primary underline-offset-4 hover:underline" href={"/orders/" + order.id}>{order.orderNumber}</Link></th>
+                <th scope="row" className="px-3 py-3 whitespace-nowrap">
+                  <Link className="font-medium text-primary underline-offset-4 hover:underline" href={"/orders/" + order.id}>{order.orderNumber}</Link>
+                  {order.invoiceNumber && <span className="block text-xs font-normal text-muted-foreground">{order.invoiceNumber}</span>}
+                </th>
                 <td className="px-3 py-3 whitespace-nowrap">{orderTime(order.createdAt, list.data.timezone)}</td>
                 <td className="px-3 py-3 whitespace-nowrap">{orderTypeLabels[order.orderType]}</td>
                 <td className="max-w-40 px-3 py-3 break-words">{order.customerName ?? "—"}</td>
@@ -94,6 +97,10 @@ export function OrderHistory() {
                   {order.status === "OPEN" && <>
                     <Button asChild variant="outline" size="sm"><Link prefetch={false} href={"/pos?order=" + order.id} aria-label={"Resume " + order.orderNumber}>Resume</Link></Button>
                     <CancelOrderButton order={order} onConflict={() => void list.refetch()} />
+                  </>}
+                  {order.status === "COMPLETED" && order.invoiceId && <>
+                    <Button asChild variant="outline" size="sm"><Link href={"/invoices/" + order.invoiceId} aria-label={"Invoice for " + order.orderNumber}>Invoice</Link></Button>
+                    <Button asChild variant="outline" size="sm"><Link href={"/invoices/" + order.invoiceId + "/print"} aria-label={"Print " + order.orderNumber}>Print</Link></Button>
                   </>}
                 </div></td>
               </tr>)}

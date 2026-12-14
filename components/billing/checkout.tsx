@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Plus, Trash2 } from "lucide-react";
+import { Check, Plus, Printer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -50,8 +50,9 @@ function newAllocation(method: Allocation["method"], amount = ""): Allocation {
 const sameAdjustments = (a: Adjustments, b: Adjustments) => JSON.stringify(a) === JSON.stringify(b);
 const inputClass = "h-10 w-full rounded-md border bg-background px-2 text-sm";
 
-export function CheckoutSheet({ order, onClose, onVersion, onSettled, onProtected }: {
+export function CheckoutSheet({ order, defaultFormat = "80mm", onClose, onVersion, onSettled, onProtected }: {
   order: CheckoutOrder;
+  defaultFormat?: "58mm" | "80mm";
   onClose: () => void;
   onVersion: (version: number) => void;
   onSettled: (result: InvoiceDetail) => void;
@@ -206,7 +207,12 @@ export function CheckoutSheet({ order, onClose, onVersion, onSettled, onProtecte
         </div>
         <PaymentSummary payments={result.payments} />
         <div className="flex flex-wrap gap-2">
-          <Button asChild><Link href={"/invoices/" + result.id}>View invoice</Link></Button>
+          <Button asChild>
+            <Link href={"/invoices/" + result.id + "/print?format=" + defaultFormat + "&autoprint=1"}>
+              <Printer aria-hidden="true" /> Print receipt
+            </Link>
+          </Button>
+          <Button asChild variant="outline"><Link href={"/invoices/" + result.id}>View invoice</Link></Button>
           <Button asChild variant="outline"><Link href={"/orders/" + order.id}>View order</Link></Button>
           <Button variant="outline" onClick={close}>Start new order</Button>
         </div>

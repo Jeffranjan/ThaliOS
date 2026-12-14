@@ -72,7 +72,12 @@ export type OrderDetails = Omit<typeof orders.$inferSelect, "createKey" | "creat
   items: OrderItem[];
 };
 export type OrderListRow = Pick<OrderDetails, "id" | "orderNumber" | "orderType" | "status" | "version" |
-  "customerName" | "subtotalPaise" | "createdAt" | "updatedAt" | "creatorName"> & { itemCount: number; invoiceTotalPaise: number | null };
+  "customerName" | "subtotalPaise" | "createdAt" | "updatedAt" | "creatorName"> & {
+  itemCount: number;
+  invoiceId: string | null;
+  invoiceNumber: string | null;
+  invoiceTotalPaise: number | null;
+};
 export type OrderList = PageOf<OrderListRow> & { timezone: string };
 export type PriceChange = { index: number; current: OrderSnapshot };
 

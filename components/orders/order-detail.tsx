@@ -11,7 +11,7 @@ import { CancelOrderButton } from "./cancel-order";
 import { orderMessage, orderTime, useOrderDetail } from "./order-client";
 import { OrderStatusBadge } from "./order-history";
 
-export function OrderDetail({ id }: { id: string }) {
+export function OrderDetail({ id, defaultFormat = "80mm" }: { id: string; defaultFormat?: "58mm" | "80mm" }) {
   const query = useOrderDetail(id);
   if (query.isPending) return <p role="status">Loading order details…</p>;
   if (query.isError) return <div className="space-y-3">
@@ -34,7 +34,7 @@ export function OrderDetail({ id }: { id: string }) {
         <Button asChild size="sm"><Link prefetch={false} href={"/pos?order=" + order.id}>Resume in POS</Link></Button>
       </div>}
     </header>
-    {order.status === "COMPLETED" && <CompletedOrderInvoice id={id} />}
+    {order.status === "COMPLETED" && <CompletedOrderInvoice id={id} defaultFormat={defaultFormat} />}
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.55fr)]">
       <section className="min-w-0 rounded-xl border bg-card" aria-label="Ordered items">
         <h2 className="border-b px-4 py-3 font-semibold">Ordered items</h2>

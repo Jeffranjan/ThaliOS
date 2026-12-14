@@ -60,7 +60,12 @@ export function listOrders(input: OrderQuery): Promise<OrderList> {
     const search = "%" + input.search.replace(/[\\%_]/g, "\\$&") + "%";
     const orderNumber = /^ORD-\d{6,}$/i.test(input.search) ? input.search.toUpperCase() : null;
     const matchSearch = orderNumber ? eq(orders.orderNumber, orderNumber)
-      : or(ilike(orders.orderNumber, search), ilike(orders.customerName, search), ilike(orders.customerPhone, search));
+      : or(
+        ilike(orders.orderNumber, search),
+        ilike(orders.customerName, search),
+        ilike(orders.customerPhone, search),
+        ilike(invoices.invoiceNumber, search),
+      );
     const where = and(
       input.search ? matchSearch : undefined,
       input.status ? eq(orders.status, input.status) : undefined,
@@ -68,12 +73,12 @@ export function listOrders(input: OrderQuery): Promise<OrderList> {
       input.startDate ? sql`${orders.createdAt} >= (${input.startDate}::date::timestamp at time zone ${timezone})` : undefined,
       input.endDate ? sql`${orders.createdAt} < ((${input.endDate}::date + 1)::timestamp at time zone ${timezone})` : undefined,
     );
-    const [total] = await tx.select({ total: count() }).from(orders).where(where);
+    const [total] = await tx.select({ total: count() }).from(orders).leftJoin(invoices, eq(invoices.orderId, orders.id)).where(where);
     const rows = await tx.select({
       id: orders.id, orderNumber: orders.orderNumber, orderType: orders.orderType, status: orders.status,
       version: orders.version, customerName: orders.customerName, subtotalPaise: orders.subtotalPaise,
       createdAt: orders.createdAt, updatedAt: orders.updatedAt, creatorName: creator.fullName,
-      invoiceTotalPaise: invoices.grandTotalPaise,
+      invoiceId: invoices.id, invoiceNumber: invoices.invoiceNumber, invoiceTotalPaise: invoices.grandTotalPaise,
       itemCount: sql<number>`(select coalesce(sum(quantity), 0) from public.order_items where order_id = ${orders.id})`.mapWith(Number),
     }).from(orders).leftJoin(creator, eq(orders.createdBy, creator.id)).leftJoin(invoices, eq(invoices.orderId, orders.id)).where(where)
       .orderBy(desc(orders.createdAt), desc(orders.id)).limit(input.pageSize).offset((input.page - 1) * input.pageSize);

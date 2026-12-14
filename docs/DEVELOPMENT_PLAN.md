@@ -25,8 +25,13 @@
 - Integrate POS checkout and read-only invoice views (`/invoices/[id]`, completed order billing details and order listing totals). Refunds and credit notes are deferred until tax-reporting adjustments are designed.
 - Review and apply the [billing migration](BILLING.md#database-migration-and-configuration-assumptions) and configure `restaurant_settings` billing identity and GST mode before Phase 5.
 
+## Phase 5 invoice presentation and receipt printing
+
+- Enhance `/invoices/[id]` and add authenticated `/invoices/[id]/print` supporting `58mm`, `80mm`, and `a4` templates rendered solely from the persisted Phase 4 `InvoiceDetail` snapshot.
+- Support native browser printing, Save as PDF instructions, `₹` / `INR` glyph toggle, post-settlement **Print receipt** flow, invoice number search in `/orders`, and historical reprinting using `restaurant_settings` receipt preferences.
+
 ## Later phases
 
-Add thermal and A4 receipt printing, sales reporting and dashboard metrics, and restaurant settings UI. Keep the financial rules in the architecture and billing documents throughout those phases.
+Add sales reporting and dashboard metrics, and the restaurant settings UI. Keep the financial rules in the architecture and billing documents throughout those phases.
 
 Deferred scope includes tables and floor plans, kitchen displays, inventory and recipes, multi-tenancy and multiple outlets, offline sync, payment gateways, delivery integrations, CRM, loyalty and realtime infrastructure.

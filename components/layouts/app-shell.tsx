@@ -92,12 +92,12 @@ export function AppShell({ staff, children }: { staff: Staff; children: ReactNod
       <SidebarProvider>
         <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-background focus:p-4">Skip to content</a>
         <Navigation staff={staff} />
-        <SidebarInset id="main-content" tabIndex={-1} className="min-w-0">
-          <header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b bg-card px-4 sm:px-6">
+        <SidebarInset id="main-content" tabIndex={-1} className="min-w-0 print:bg-white">
+          <header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b bg-card px-4 sm:px-6 print:hidden">
             <SidebarTrigger className="size-10" aria-label="Toggle navigation" />
             <span className="text-sm font-medium text-muted-foreground">ThaliOS workspace</span>
           </header>
-          <div className={"mx-auto w-full px-4 py-8 sm:px-8 sm:py-10 " + (pos ? "max-w-[100rem]" : "max-w-6xl")}>{children}</div>
+          <div className={"mx-auto w-full px-4 py-8 sm:px-8 sm:py-10 print:m-0 print:max-w-none print:p-0 " + (pos ? "max-w-[100rem]" : "max-w-6xl")}>{children}</div>
         </SidebarInset>
       </SidebarProvider>
     </WorkspaceNavigationProvider>

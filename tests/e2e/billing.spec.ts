@@ -67,7 +67,7 @@ function settlePayload(review: BillPreview, key = randomUUID()) {
   };
 }
 
-test("billing, payment and invoice routes require staff authentication", async ({ request }) => {
+test("billing, payment, invoice and print routes require staff authentication", async ({ request, page }) => {
   const path = orders + "/" + detachedOrderId;
   for (const response of await Promise.all([
     request.post(path + "/billing/preview", { data: {} }),
@@ -75,6 +75,8 @@ test("billing, payment and invoice routes require staff authentication", async (
     request.post(path + "/settle", { data: {} }),
     request.get(path + "/invoice"), request.get(path + "/payments"), request.get("/api/invoices/" + detachedOrderId),
   ])) await failure(response, 401, "UNAUTHENTICATED");
+  await page.goto("/invoices/" + detachedOrderId + "/print");
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test("disabled staff cannot settle orders", async ({ context, baseURL }) => {
@@ -116,12 +118,25 @@ test("cashier reviews charges and discount, records cash change and opens the im
   await expect(sheet.getByText(/Change to return .*33\.20/)).toBeVisible();
   await sheet.getByRole("button", { name: "Confirm payment received" }).click();
   await expect(sheet.getByRole("heading", { name: "Order settled" })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Print receipt" })).toBeVisible();
   await sheet.getByRole("link", { name: "View invoice" }).click();
   await expect(page.getByRole("heading", { name: /^Invoice INV-/ })).toBeVisible();
   await expect(page.getByText(item.name, { exact: true })).toBeVisible();
+  const invoiceNumber = ((await page.getByRole("heading", { name: /^Invoice INV-/ }).textContent()) ?? "").replace(/^Invoice\s+/, "").trim();
+  await page.getByRole("link", { name: "Print receipt" }).click();
+  await expect(page.locator("[data-receipt-format='80mm']")).toBeVisible();
+  await page.getByRole("button", { name: "58mm Thermal" }).click();
+  await expect(page.locator("[data-receipt-format='58mm']")).toBeVisible();
+  await page.getByRole("button", { name: "A4 Invoice" }).click();
+  await expect(page.locator("[data-receipt-format='a4']")).toBeVisible();
+  await page.getByRole("button", { name: "INR Code" }).click();
+  await expect(page.locator("[data-receipt-format='a4']")).toContainText("INR ");
   await page.getByRole("link", { name: "View order", exact: true }).click();
   await expect(page.getByText("Completed", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Resume in POS" })).toHaveCount(0);
+  await page.goto("/orders");
+  await page.getByPlaceholder("Order, invoice, name or phone").fill(invoiceNumber);
+  await expect(page.getByText(invoiceNumber, { exact: true })).toBeVisible();
   const body = await data<OrderList>(await page.request.get(orders + "?status=OPEN&search=" + encodeURIComponent(item.name)));
   expect(body.total).toBe(0);
 });

@@ -82,3 +82,14 @@
   body { @apply bg-background font-sans text-foreground; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
 }
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  [data-slot="sidebar"],
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+}
