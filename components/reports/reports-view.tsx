@@ -150,6 +150,32 @@ export function ReportsView() {
   }
 
   const downloadHref = exportHref();
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+
+  async function downloadCsv(href: string) {
+    setExporting(true);
+    setExportError("");
+    try {
+      const response = await fetch(href);
+      if (!response.ok || !response.headers.get("content-type")?.includes("text/csv")) {
+        const body = response.headers.get("content-type")?.includes("application/json") ? await response.json() : null;
+        throw new Error(body?.error?.message ?? "The report could not be downloaded. Try again.");
+      }
+      const blobUrl = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? "thalios-report.csv";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    } catch (error) {
+      setExportError(orderMessage(error));
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -161,13 +187,12 @@ export function ReportsView() {
           </p>
         </div>
         {downloadHref && (
-          <Button asChild variant="outline">
-            <a href={downloadHref}>
-              <Download aria-hidden="true" /> Export CSV
-            </a>
+          <Button variant="outline" disabled={exporting} onClick={() => void downloadCsv(downloadHref)}>
+            <Download aria-hidden="true" /> {exporting ? "Exporting…" : "Export CSV"}
           </Button>
         )}
       </header>
+      {exportError && <p role="alert" className="text-sm text-destructive">{exportError}</p>}
 
       <DateRangeBar
         selection={selection}

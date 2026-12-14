@@ -102,7 +102,7 @@ test("cashier reviews charges and discount, records cash change and opens the im
   await admin.close();
   await login(page, "CASHIER");
   await page.getByRole("textbox", { name: "Search menu" }).fill(item.name);
-  await page.getByRole("button", { name: new RegExp(item.name) }).click();
+  await page.getByRole("region", { name: "Sellable menu" }).getByRole("button", { name: new RegExp("^Veg " + item.name) }).click();
   await page.getByRole("button", { name: "Delivery", exact: true }).click();
   await page.getByRole("button", { name: "Review bill", exact: true }).click();
   const sheet = page.getByRole("dialog");
@@ -121,7 +121,8 @@ test("cashier reviews charges and discount, records cash change and opens the im
   await expect(sheet.getByRole("link", { name: "Print receipt" })).toBeVisible();
   await sheet.getByRole("link", { name: "View invoice" }).click();
   await expect(page.getByRole("heading", { name: /^Invoice INV-/ })).toBeVisible();
-  await expect(page.getByText(item.name, { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/invoices\/[a-f0-9-]+$/);
+  await expect(page.getByRole("region", { name: "Invoice breakdown" }).getByRole("rowheader", { name: new RegExp(item.name) })).toBeVisible();
   const invoiceNumber = ((await page.getByRole("heading", { name: /^Invoice INV-/ }).textContent()) ?? "").replace(/^Invoice\s+/, "").trim();
   await page.getByRole("link", { name: "Print receipt" }).click();
   await expect(page.locator("[data-receipt-format='80mm']")).toBeVisible();

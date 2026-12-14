@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { calculateBill } from "../../lib/billing/calculate";
 import { emptyAdjustments, type BillingLineInput, type BillPolicy, type InvoiceDetail, type RecordedPayment } from "../../lib/billing/model";
 import { aggregateInvoicesForPeriod, computeAverageBill, shareBps, toSafeInt } from "../../lib/reports/aggregate";
-import { buildCsv, csvFilename, formatCsvInr, sanitizeCsvText } from "../../lib/reports/csv";
+import { buildCsv, csvFilename, csvInr, formatCsvInr, sanitizeCsvText } from "../../lib/reports/csv";
 import {
   businessToday, generateTrendBuckets, presetRange, previousEquivalentRange, resolveBucketMode, validateDateBounds,
 } from "../../lib/reports/date-range";
@@ -227,9 +227,12 @@ describe("date ranges, query validation, numeric safety, and CSV security", () =
     expect(sanitizeCsvText("+SUM(A1)")).toBe("'+SUM(A1)");
     expect(sanitizeCsvText("-1+1")).toBe("'-1+1");
     expect(sanitizeCsvText("@HYPERLINK")).toBe("'@HYPERLINK");
+    expect(sanitizeCsvText("  ＝Total")).toBe("'  ＝Total");
+    expect(sanitizeCsvText("\rTotal")).toBe("\"'\nTotal\"");
     expect(sanitizeCsvText('Paneer, "Special"')).toBe('"Paneer, ""Special"""');
     expect(formatCsvInr(94550)).toBe("945.50");
     expect(formatCsvInr(-42)).toBe("-0.42");
+    expect(buildCsv(["Round-off"], [[csvInr(-42)]])).toContain("\r\n-0.42\r\n");
     expect(csvFilename("daily", "2026-12-01", "2026-12-14")).toBe("thalios-daily-sales-2026-12-01-to-2026-12-14.csv");
     const csv = buildCsv(["Name", "Total (INR)"], [["=Evil", "10.00"]]);
     expect(csv).toContain("'=Evil,10.00");

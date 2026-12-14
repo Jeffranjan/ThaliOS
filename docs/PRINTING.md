@@ -41,7 +41,7 @@ Phase 5 adds invoice presentation, format selection, browser-native printing, Sa
 2. Connect and power on the printer (USB, LAN, or OS-paired Bluetooth).
 3. Open **Print receipt** in ThaliOS and select the matching **58mm Thermal** or **80mm Thermal** format.
 4. Click **Print** and choose the thermal printer in the browser print dialog.
-5. Select the matching paper size (`58mm` or `80mm`) in the browser/driver print settings.
+5. Select the matching paper size (`58mm` or `80mm`) in the browser or printer driver. The receipt template sets the content width and lets the driver choose the paper length.
 6. Keep print scaling at `100%` (or **Actual size** / **Default**) and margins set to **Minimum** or **None** if clipping occurs.
 7. Disable **Headers and footers** in the browser print dialog.
 8. Print a test receipt, confirm `₹` (or switch to **INR Code**), and verify text wrapping and margins before live billing.

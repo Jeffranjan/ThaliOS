@@ -11,8 +11,17 @@ const availableVariant = sql`exists (
   select 1 from public.menu_item_variants
   where menu_item_id = ${menuItems.id} and archived_at is null and is_available
 )`;
+const effectiveRate = sql`coalesce(${menuItems.taxRateBps}, ${restaurantSettings.defaultTaxRateBps})`;
+const taxCompatible = sql<boolean>`case
+  when ${restaurantSettings.billingTaxMode} is null then true
+  when ${restaurantSettings.billingTaxMode} = 'UNREGISTERED' then coalesce(${effectiveRate}, 0) = 0
+  else ${effectiveRate} is not null and (
+    ${effectiveRate} = 0 or coalesce(${menuItems.taxInclusive}, ${restaurantSettings.defaultTaxInclusive}) is not null
+  )
+end`;
 const sellable = sql<boolean>`(
   ${menuItems.archivedAt} is null and ${menuItems.isAvailable} and ${categories.archivedAt} is null
+  and ${taxCompatible}
   and ((${menuItems.pricingType} = 'FIXED' and ${menuItems.pricePaise} is not null and not exists (
          select 1 from public.menu_item_variants where menu_item_id = ${menuItems.id} and archived_at is null
        ))
@@ -25,6 +34,7 @@ const itemFields = {
   ...getTableColumns(menuItems),
   categoryName: categories.name,
   categoryArchived: sql<boolean>`${categories.archivedAt} is not null`,
+  taxCompatible,
   sellable,
   minPricePaise: sql<number | null>`case when ${menuItems.pricingType} = 'FIXED' then ${menuItems.pricePaise} else ${minimumVariant} end`,
   maxPricePaise: sql<number | null>`case when ${menuItems.pricingType} = 'FIXED' then ${menuItems.pricePaise} else ${maximumVariant} end`,
@@ -71,15 +81,18 @@ export async function listItems(input: ItemQuery) {
 
   return getDb().transaction(async (tx) => {
     const rows = await tx.select(itemFields).from(menuItems).innerJoin(categories, eq(menuItems.categoryId, categories.id))
+      .leftJoin(restaurantSettings, eq(restaurantSettings.id, 1))
       .where(where).orderBy(order(columns[input.sortBy]), asc(menuItems.id)).limit(input.pageSize).offset((input.page - 1) * input.pageSize);
-    const [totals] = await tx.select({ total: count() }).from(menuItems).innerJoin(categories, eq(menuItems.categoryId, categories.id)).where(where);
+    const [totals] = await tx.select({ total: count() }).from(menuItems).innerJoin(categories, eq(menuItems.categoryId, categories.id))
+      .leftJoin(restaurantSettings, eq(restaurantSettings.id, 1)).where(where);
     return { rows, page: input.page, pageSize: input.pageSize, total: totals.total };
   }, readSnapshot);
 }
 
 export async function getItem(id: string) {
   return getDb().transaction(async (tx) => {
-    const [item] = await tx.select(itemFields).from(menuItems).innerJoin(categories, eq(menuItems.categoryId, categories.id)).where(eq(menuItems.id, id));
+    const [item] = await tx.select(itemFields).from(menuItems).innerJoin(categories, eq(menuItems.categoryId, categories.id))
+      .leftJoin(restaurantSettings, eq(restaurantSettings.id, 1)).where(eq(menuItems.id, id));
     if (!item) throw new ApiError(404, "ITEM_NOT_FOUND", "Menu item was not found.");
     const variants = await tx.select().from(menuVariants).where(eq(menuVariants.menuItemId, id)).orderBy(asc(menuVariants.sortOrder), asc(menuVariants.id));
     return { ...item, variants };

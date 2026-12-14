@@ -247,6 +247,7 @@ function ItemRow({ item, pending, onView, onEdit, onToggle, onArchive }: {
   if (item.archivedAt) status = "Archived";
   else if (item.categoryArchived) status = "Category archived";
   else if (!item.isAvailable) status = "Unavailable";
+  else if (!item.taxCompatible) status = "Review tax setup";
   else if (!item.sellable) status = "No sellable portions";
   return (
     <li className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 sm:px-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_auto]">

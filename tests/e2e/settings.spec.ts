@@ -178,4 +178,46 @@ test("admin updates settings, preserves historical invoices, enforces disabled p
   expect(selfDeactivate.status()).toBe(409);
   const selfDemote = await req.patch(`/api/staff/${me.id}`, { data: { fullName: me.fullName, role: "CASHIER" } });
   expect(selfDemote.status()).toBe(409);
+
+  const taxBody = {
+    version: p2.settings!.version, billingTaxMode: "UNREGISTERED", gstin: null, defaultTaxRateBps: 0,
+    defaultTaxInclusive: false, packagingTaxRateBps: null, packagingTaxInclusive: null,
+    deliveryTaxRateBps: null, deliveryTaxInclusive: null,
+  };
+  const incompatibleDefault = await req.patch("/api/settings/tax", { data: { ...taxBody, defaultTaxRateBps: 500 } });
+  expect(incompatibleDefault.status()).toBe(400);
+  await data(await req.patch("/api/settings/tax", { data: taxBody }));
+  const priced = await data<{ id: string }>(await req.post("/api/menu/items", { data: {
+    name: itemName + " GST override", categoryId: cat.id, dietaryType: "VEG", description: null, sortOrder: 0,
+    isAvailable: true, pricingType: "FIXED", pricePaise: 10_000, taxRateBps: 500, taxInclusive: false, variants: [],
+  } }), 201);
+  const blockedItem = await data<{ sellable: boolean; taxCompatible: boolean }>(await req.get("/api/menu/items/" + priced.id));
+  expect(blockedItem).toMatchObject({ sellable: false, taxCompatible: false });
+  const catalog = await data<{ categories: { items: { id: string }[] }[] }>(await req.get("/api/menu/catalog"));
+  expect(catalog.categories.flatMap((category) => category.items).some(({ id }) => id === priced.id)).toBe(false);
+  const blockedSave = await req.post("/api/orders", { data: {
+    createKey: randomUUID(), orderType: "DINE_IN",
+    items: [{ menuItemId: priced.id, variantId: null, quantity: 1,
+      observed: { unitPricePaise: 10_000, taxRateBps: 500, taxInclusive: false } }],
+  } });
+  expect(blockedSave.status()).toBe(409);
+});
+
+test("staff deactivation revokes a Cashier's current session through reactivation", async ({ page, browser }) => {
+  test.skip(!writing, "Set E2E_SETTINGS_WRITE=1 only on a disposable test database.");
+  await login(page, "ADMIN");
+  const cashier = await browser.newPage();
+  await login(cashier, "CASHIER");
+  const account = await data<AccountProfile>(await cashier.request.get("/api/account"));
+  const path = `/api/staff/${account.id}/status`;
+  try {
+    await data(await page.request.patch(path, { data: { isActive: false } }));
+    expect([401, 403]).toContain((await cashier.request.get("/api/account")).status());
+  } finally {
+    await data(await page.request.patch(path, { data: { isActive: true } }));
+  }
+  expect((await cashier.request.get("/api/account")).status()).toBe(401);
+  await login(cashier, "CASHIER");
+  expect((await cashier.request.get("/api/account")).status()).toBe(200);
+  await cashier.close();
 });

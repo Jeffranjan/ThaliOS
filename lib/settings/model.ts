@@ -45,6 +45,13 @@ export const taxSettingsInput = z.strictObject({
   if (value.billingTaxMode === "UNREGISTERED" && value.gstin !== null) {
     ctx.addIssue({ code: "custom", path: ["gstin"], message: "Clear GSTIN when tax mode is Unregistered." });
   }
+  if (value.billingTaxMode === "UNREGISTERED") {
+    for (const field of ["defaultTaxRateBps", "packagingTaxRateBps", "deliveryTaxRateBps"] as const) {
+      if ((value[field] ?? 0) > 0) {
+        ctx.addIssue({ code: "custom", path: [field], message: "Use zero or leave the rate unset for unregistered billing." });
+      }
+    }
+  }
   if (value.billingTaxMode !== "UNREGISTERED" && !value.gstin) {
     ctx.addIssue({ code: "custom", path: ["gstin"], message: "Enter a GSTIN for GST-registered billing." });
   }

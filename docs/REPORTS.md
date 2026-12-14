@@ -44,10 +44,10 @@ All dashboard and report endpoints enforce `requireApiAccess(["ADMIN"])` (`401` 
 | `GET /api/reports/sales` | Financial overview, trend buckets, and paginated daily sales rows (`sortOrder`, `page`, `pageSize`). |
 | `GET /api/reports/items` | Paginated item-wise sales with `search`, historical `categoryId`, whitelisted `sortBy` (`salesPaise`, `quantitySold`, `itemName`), and `sortOrder`. |
 | `GET /api/reports/categories` | Category-wise sales with distinct item counts, totals, and `%` share. |
-| `GET /api/reports/payments` | Method totals, cash tender/change totals, distinct paid order count, and paginated payment transaction rows (`paymentMethod` filter). |
+| `GET /api/reports/payments` | Method totals, cash tender/change totals, distinct paid order count, and paginated payment transaction rows. The optional `paymentMethod` filter applies to all of them. |
 | `GET /api/reports/taxes` | Tax breakdown by `(taxMode, rateBps)`, reconciled tax totals, and discount summary (`FIXED` vs. `PERCENTAGE`). |
 | `GET /api/reports/cancellations` | Cancelled order count, subtotal, and paginated cancellation log. |
-| `GET /api/reports/export` | UTF-8 BOM CSV export (`type=daily\|items\|categories\|payments\|taxes\|cancellations`) with decimal INR values, spreadsheet formula-injection escaping, and a 10,000-row safety cap. |
+| `GET /api/reports/export` | UTF-8 BOM CSV export (`type=daily\|items\|categories\|payments\|taxes\|cancellations`) with signed decimal INR values and spreadsheet text escaping. Reports above 10,000 rows return `422 EXPORT_TOO_LARGE` and ask the operator to narrow the filters. |
 
 ## Database indexes
 

@@ -1,10 +1,10 @@
-const formulaPrefixes = new Set(["=", "+", "-", "@", "\t", "\r"]);
+const formulaPrefix = /^[\s\uFEFF]*[=+\-@＝＋－＠]|^[\t\n]/u;
 
 export function sanitizeCsvText(value: string | null | undefined): string {
   if (!value) return "";
-  const normalized = value.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-  const safe = formulaPrefixes.has(normalized[0]) ? "'" + normalized : normalized;
-  if (/[",\n]/.test(safe)) return `"${safe.replace(/"/g, '""')}"`;
+  const normalized = value.replace(/\r\n?/g, "\n").replace(/\u0000/g, "");
+  const safe = formulaPrefix.test(normalized) ? "'" + normalized : normalized;
+  if (/[",;\n\t]/.test(safe)) return `"${safe.replace(/"/g, '""')}"`;
   return safe;
 }
 
@@ -16,9 +16,15 @@ export function formatCsvInr(paise: number): string {
   return `${negative ? "-" : ""}${whole}.${frac}`;
 }
 
-export function buildCsv(headers: string[], rows: Array<Array<string | number>>): string {
-  const encodeRow = (cells: Array<string | number>) =>
-    cells.map((cell) => typeof cell === "number" ? String(cell) : sanitizeCsvText(cell)).join(",");
+type CsvCell = string | number | { paise: number };
+export const csvInr = (paise: number): CsvCell => ({ paise });
+
+export function buildCsv(headers: string[], rows: CsvCell[][]): string {
+  const encodeRow = (cells: CsvCell[]) => cells.map((cell) => {
+    if (typeof cell === "number") return String(cell);
+    if (typeof cell === "object") return formatCsvInr(cell.paise);
+    return sanitizeCsvText(cell);
+  }).join(",");
   return "\uFEFF" + [encodeRow(headers), ...rows.map(encodeRow)].join("\r\n") + "\r\n";
 }
 

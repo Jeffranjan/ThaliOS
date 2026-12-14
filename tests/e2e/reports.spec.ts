@@ -111,6 +111,11 @@ test("admin dashboard, reports, and CSV export reconcile persisted transactions"
 
   const payments = await data<PaymentReportResponse>(await req.get("/api/reports/payments"));
   expect(payments.totalCollectionsPaise).toBe(dashboard.kpis.collectionsPaise);
+  const cashOnly = await data<PaymentReportResponse>(await req.get("/api/reports/payments?paymentMethod=CASH"));
+  expect(cashOnly.summary.map(({ method }) => method)).toEqual(["CASH"]);
+  expect(cashOnly.totalRecordCount).toBe(cashOnly.total);
+  expect(cashOnly.totalCollectionsPaise).toBe(payments.summary.find(({ method }) => method === "CASH")?.amountPaise);
+  expect(cashOnly.rows.every(({ method }) => method === "CASH")).toBe(true);
 
   const taxes = await data<TaxReportResponse>(await req.get("/api/reports/taxes"));
   expect(taxes.totals.taxPaise).toBe(dashboard.kpis.taxPaise);
@@ -128,5 +133,5 @@ test("admin dashboard, reports, and CSV export reconcile persisted transactions"
   await expect(page.getByRole("heading", { name: "Sales & Reports" })).toBeVisible();
   await page.getByRole("tab", { name: "Items" }).click();
   await page.getByPlaceholder("Item name or code").fill(name);
-  await expect(page.getByText(name, { exact: true })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name, exact: true })).toBeVisible();
 });

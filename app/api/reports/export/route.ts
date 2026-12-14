@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { connection } from "next/server";
-import { apiFailure } from "@/lib/api/http";
+import { ApiError, apiFailure } from "@/lib/api/http";
 import { requestQuery } from "@/lib/api/route";
 import { requireApiAccess } from "@/lib/auth/session";
 import { paymentLabels } from "@/lib/billing/model";
 import { orderTypeLabels } from "@/lib/orders/model";
-import { buildCsv, csvFilename, formatCsvInr } from "@/lib/reports/csv";
+import { buildCsv, csvFilename, csvInr } from "@/lib/reports/csv";
 import { exportReportQuerySchema } from "@/lib/reports/model";
 import {
   getCancellationReport, getCategorySalesReport, getItemSalesReport,
@@ -13,6 +13,12 @@ import {
 } from "@/lib/reports/service";
 
 const maxExportRows = 10_000;
+
+function checkExportSize(total: number) {
+  if (total > maxExportRows) {
+    throw new ApiError(422, "EXPORT_TOO_LARGE", "This report exceeds 10,000 rows. Narrow the date range or filters, then export again.");
+  }
+}
 
 function formatExportTime(iso: string, timeZone: string) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -41,6 +47,7 @@ export async function GET(request: Request) {
       });
       startDate = report.period.startDate;
       endDate = report.period.endDate;
+      checkExportSize(report.total);
       csv = buildCsv(
         [
           "Date",
@@ -57,14 +64,14 @@ export async function GET(request: Request) {
         report.rows.map((row) => [
           row.businessDate,
           row.completedOrders,
-          formatCsvInr(row.preTaxSalesPaise),
-          formatCsvInr(row.discountPaise),
-          formatCsvInr(row.taxPaise),
-          formatCsvInr(row.packagingPaise),
-          formatCsvInr(row.deliveryPaise),
-          formatCsvInr(row.roundOffPaise),
-          formatCsvInr(row.totalSalesPaise),
-          formatCsvInr(row.averageBillPaise),
+          csvInr(row.preTaxSalesPaise),
+          csvInr(row.discountPaise),
+          csvInr(row.taxPaise),
+          csvInr(row.packagingPaise),
+          csvInr(row.deliveryPaise),
+          csvInr(row.roundOffPaise),
+          csvInr(row.totalSalesPaise),
+          csvInr(row.averageBillPaise),
         ]),
       );
     } else if (query.type === "items") {
@@ -79,6 +86,7 @@ export async function GET(request: Request) {
         page: 1,
         pageSize: maxExportRows,
       });
+      checkExportSize(report.total);
       startDate = report.period.startDate;
       endDate = report.period.endDate;
       csv = buildCsv(
@@ -97,10 +105,10 @@ export async function GET(request: Request) {
           row.itemCode,
           row.categoryName,
           row.quantitySold,
-          formatCsvInr(row.discountPaise),
-          formatCsvInr(row.taxablePaise),
-          formatCsvInr(row.taxPaise),
-          formatCsvInr(row.salesPaise),
+          csvInr(row.discountPaise),
+          csvInr(row.taxablePaise),
+          csvInr(row.taxPaise),
+          csvInr(row.salesPaise),
         ]),
       );
     } else if (query.type === "categories") {
@@ -111,6 +119,7 @@ export async function GET(request: Request) {
         sortBy,
         sortOrder: query.sortOrder,
       });
+      checkExportSize(report.rows.length);
       startDate = report.period.startDate;
       endDate = report.period.endDate;
       csv = buildCsv(
@@ -119,9 +128,9 @@ export async function GET(request: Request) {
           row.categoryName,
           row.distinctItems,
           row.quantitySold,
-          formatCsvInr(row.taxablePaise),
-          formatCsvInr(row.taxPaise),
-          formatCsvInr(row.salesPaise),
+          csvInr(row.taxablePaise),
+          csvInr(row.taxPaise),
+          csvInr(row.salesPaise),
           (row.percentageBps / 100).toFixed(2),
         ]),
       );
@@ -133,6 +142,7 @@ export async function GET(request: Request) {
         page: 1,
         pageSize: maxExportRows,
       });
+      checkExportSize(report.total);
       startDate = report.period.startDate;
       endDate = report.period.endDate;
       csv = buildCsv(
@@ -152,9 +162,9 @@ export async function GET(request: Request) {
           row.invoiceNumber,
           row.orderNumber,
           paymentLabels[row.method],
-          formatCsvInr(row.amountPaise),
-          row.cashTenderedPaise === null ? "" : formatCsvInr(row.cashTenderedPaise),
-          row.changePaise === null ? "" : formatCsvInr(row.changePaise),
+          csvInr(row.amountPaise),
+          row.cashTenderedPaise === null ? "" : csvInr(row.cashTenderedPaise),
+          row.changePaise === null ? "" : csvInr(row.changePaise),
           row.reference ?? "",
           row.recordedByName ?? "",
         ]),
@@ -164,6 +174,7 @@ export async function GET(request: Request) {
         startDate: query.startDate,
         endDate: query.endDate,
       });
+      checkExportSize(report.rows.length);
       startDate = report.period.startDate;
       endDate = report.period.endDate;
       csv = buildCsv(
@@ -171,11 +182,11 @@ export async function GET(request: Request) {
         report.rows.map((row) => [
           row.taxMode,
           (row.rateBps / 100).toFixed(2),
-          formatCsvInr(row.taxablePaise),
-          formatCsvInr(row.cgstPaise),
-          formatCsvInr(row.sgstPaise),
-          formatCsvInr(row.igstPaise),
-          formatCsvInr(row.taxPaise),
+          csvInr(row.taxablePaise),
+          csvInr(row.cgstPaise),
+          csvInr(row.sgstPaise),
+          csvInr(row.igstPaise),
+          csvInr(row.taxPaise),
         ]),
       );
     } else {
@@ -185,6 +196,7 @@ export async function GET(request: Request) {
         page: 1,
         pageSize: maxExportRows,
       });
+      checkExportSize(report.total);
       startDate = report.period.startDate;
       endDate = report.period.endDate;
       csv = buildCsv(
@@ -193,7 +205,7 @@ export async function GET(request: Request) {
           formatExportTime(row.cancelledAt, report.period.timezone),
           row.orderNumber,
           orderTypeLabels[row.orderType],
-          formatCsvInr(row.subtotalPaise),
+          csvInr(row.subtotalPaise),
           row.cancellationReason,
           row.cancellerName ?? "",
         ]),

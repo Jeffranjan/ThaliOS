@@ -15,8 +15,8 @@ import { A4Invoice } from "./templates/a4-invoice";
 import { ThermalReceipt } from "./templates/thermal-receipt";
 
 const pageStyles: Record<PrintFormat, string> = {
-  "58mm": "@page { size: 58mm auto; margin: 2mm; }",
-  "80mm": "@page { size: 80mm auto; margin: 3mm 4mm; }",
+  "58mm": "@page { size: auto; margin: 2mm; }",
+  "80mm": "@page { size: auto; margin: 3mm 4mm; }",
   a4: "@page { size: A4 portrait; margin: 12mm; }",
 };
 

@@ -143,7 +143,8 @@ export async function createStaffMember(actorId: string, input: CreateStaffInput
     });
   } catch (err) {
     try {
-      await admin.auth.admin.deleteUser(createdUserId);
+      const { error } = await admin.auth.admin.deleteUser(createdUserId);
+      if (error) throw error;
     } catch (cleanupErr) {
       console.error("ThaliOS staff provisioning compensation failed", {
         userId: createdUserId,
@@ -211,7 +212,7 @@ export function updateStaffMember(actorId: string, targetId: string, input: Upda
 }
 
 export async function setStaffStatus(actorId: string, targetId: string, isActive: boolean): Promise<StaffMemberRow> {
-  const updated = await getDb().transaction(async (tx) => {
+  return getDb().transaction(async (tx) => {
     const activeAdminIds = await lockActiveAdmins(tx);
     const [target] = await tx.select().from(profiles).where(eq(profiles.id, targetId)).for("update");
     if (!target) throw new ApiError(404, "STAFF_NOT_FOUND", "Staff account was not found.");
@@ -226,6 +227,10 @@ export async function setStaffStatus(actorId: string, targetId: string, isActive
       }
     }
 
+    if (!isActive || target.isActive !== isActive) {
+      // Auth sessions own their refresh tokens through a cascading foreign key.
+      await tx.execute(sql`delete from auth.sessions where user_id = ${targetId}`);
+    }
     if (target.isActive !== isActive) {
       await tx.update(profiles).set({ isActive }).where(eq(profiles.id, targetId));
       await tx.insert(auditLogs).values({
@@ -241,16 +246,6 @@ export async function setStaffStatus(actorId: string, targetId: string, isActive
     if (!row) throw new ApiError(404, "STAFF_NOT_FOUND", "Staff account was not found.");
     return row;
   });
-
-  if (!isActive && getAdminAuthEnv()) {
-    try {
-      const admin = createAdminClient();
-      await admin.auth.admin.signOut(targetId, "global");
-    } catch {
-      // Active-profile enforcement on every request remains authoritative.
-    }
-  }
-  return updated;
 }
 
 export function getOwnAccount(actorId: string): Promise<AccountProfile> {

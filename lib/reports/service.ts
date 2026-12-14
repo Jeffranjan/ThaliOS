@@ -155,7 +155,9 @@ async function queryTrend(tx: Tx, startDate: string, endDate: string, timezone: 
   );
 }
 
-async function queryPaymentSummary(tx: Tx, startDate: string, endDate: string, timezone: string) {
+async function queryPaymentSummary(tx: Tx, startDate: string, endDate: string, timezone: string,
+  method?: (typeof paymentMethods)[number],
+) {
   const { start, end } = boundaries(startDate, endDate, timezone);
   const rows = await tx.execute<{
     method: (typeof paymentMethods)[number];
@@ -172,16 +174,18 @@ async function queryPaymentSummary(tx: Tx, startDate: string, endDate: string, t
       coalesce(sum(coalesce(change_paise, 0)), 0)::bigint as change_paise
     from public.payments
     where recorded_at >= ${start} and recorded_at < ${end}
+      ${method ? sql`and method = ${method}::public.payment_method` : sql.empty()}
     group by method
   `);
 
-  return fillPaymentBreakdown(rows.map((row) => ({
+  const summary = fillPaymentBreakdown(rows.map((row) => ({
     method: row.method,
     amountPaise: toSafeInt(row.amount_paise, "paymentAmount"),
     recordCount: toSafeInt(row.record_count, "paymentCount"),
     cashTenderedPaise: toSafeInt(row.cash_tendered_paise, "cashTendered"),
     changePaise: toSafeInt(row.change_paise, "changePaise"),
   })));
+  return method ? summary.filter((row) => row.method === method) : summary;
 }
 
 export async function getBusinessClock(): Promise<{ timezone: string; today: string }> {
@@ -685,7 +689,7 @@ export function getPaymentReport(input: {
   return getDb().transaction(async (tx) => {
     const { timezone, period } = await resolveContext(tx, input);
     const { start, end } = boundaries(period.startDate, period.endDate, timezone);
-    const summary = await queryPaymentSummary(tx, period.startDate, period.endDate, timezone);
+    const summary = await queryPaymentSummary(tx, period.startDate, period.endDate, timezone, input.paymentMethod);
     const totalCollectionsPaise = summary.reduce((sum, row) => sum + row.amountPaise, 0);
     const totalRecordCount = summary.reduce((sum, row) => sum + row.recordCount, 0);
 
