@@ -42,6 +42,9 @@ yarn-error.log*
 /supabase/.branches/
 /supabase/.temp/
 
+# local development scripts
+/scripts/
+
 # vercel
 .vercel
 

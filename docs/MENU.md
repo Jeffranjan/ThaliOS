@@ -47,11 +47,11 @@ On create, omit the item code or send an empty string to generate it. An empty c
 
 Follow the [Supabase CLI migration commands](../README.md#database-migrations). Review the dry run before applying the `menu_management` migration to any hosted database.
 
-The optional seed inserts 6 categories and 24 representative items, with assorted prices, portions and tax settings. Run it only on a disposable local database with both migrations applied. It refuses non-loopback URLs and existing menu rows outside the seed. Running it again preserves existing rows.
+If you have a local copy of `scripts/seed-menu.mjs`, you can use it to load 6 categories and 24 representative items into a disposable local database with both migrations applied. Git ignores `scripts/`, so fresh checkouts require a separate copy of the script. It refuses non-loopback URLs and existing menu rows outside the seed. Running it again preserves existing rows.
 
 ```powershell
 $env:MENU_SEED_DATABASE_URL = '<local PostgreSQL connection URI>'
-pnpm menu:seed:dev
+node scripts/seed-menu.mjs
 ```
 
 Run `pnpm test` for unit tests. For end-to-end tests, use a disposable migrated test database and the staff test account variables described in the README. Set `E2E_MENU_WRITE=1` to enable tests that create and archive test menu records. Keep it unset for production smoke runs. Catalog and authorization checks do not require enabling writes.

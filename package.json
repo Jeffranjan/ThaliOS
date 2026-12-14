@@ -9,8 +9,7 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run tests/unit",
-    "test:e2e": "playwright test",
-    "menu:seed:dev": "node scripts/seed-menu.mjs"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.15",
