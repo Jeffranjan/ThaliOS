@@ -119,4 +119,3 @@ pnpm start
 - [Invoice Presentation & Receipt Printing](docs/PRINTING.md)
 - [Dashboard & Sales Reports](docs/REPORTS.md)
 - [Restaurant Settings & Staff Management](docs/SETTINGS.md)
-- [Phase 8 Release Readiness](docs/RELEASE_READINESS.md)
